@@ -150,6 +150,11 @@ class MonitorRepository(
         alertEventDao?.markRead(id)
     }
 
+    /** Hapus seluruh riwayat notifikasi saja; riwayat cek dan insiden tidak tersentuh. */
+    suspend fun clearAlertHistory() {
+        alertEventDao?.deleteAll()
+    }
+
     // --- Jalankan check + simpan + evaluasi ---
 
     suspend fun checkMonitor(monitorId: Long): CheckRunResult = mutexFor(monitorId).withLock {

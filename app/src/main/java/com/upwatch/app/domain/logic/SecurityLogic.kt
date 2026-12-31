@@ -372,6 +372,10 @@ object SecurityLogic {
 
     fun filterAttackLogs(logs: List<AttackLog>, query: String, category: AttackCategory?): List<AttackLog> =
         logs.filter { (category == null || it.category == category) && matchesQuery(it, query) }
+
+    /** Aksi mitigasi hanya boleh aktif bila penyedia terpilih sudah terhubung (mode demo dikecualikan). */
+    fun canControl(config: SecurityConfig, demoActive: Boolean = false): Boolean =
+        demoActive || config.provider in config.connectedProviders
 }
 
 /** Serialisasi JSON konfigurasi keamanan lewat MiniJson; data rusak jatuh ke default. */
@@ -407,7 +411,12 @@ object SecurityConfigJson {
             if (index > 0) append(',')
             append(MiniJson.quote(code)).append(':').append(MiniJson.quote(rule.name))
         }
-        append("}}")
+        append("},\"connectedProviders\":[")
+        config.connectedProviders.forEachIndexed { index, provider ->
+            if (index > 0) append(',')
+            append(MiniJson.quote(provider.name))
+        }
+        append("]}")
     }
 
     fun decode(raw: String?): SecurityConfig {
@@ -432,6 +441,10 @@ object SecurityConfigJson {
                 val rule = GeoRule.entries.firstOrNull { it.name == name } ?: return@mapNotNull null
                 code to rule
             }?.toMap().orEmpty()
+            val connectedProviders = obj["connectedProviders"].asJsonArray()?.mapNotNull { item ->
+                val name = item as? String ?: return@mapNotNull null
+                SecurityProvider.entries.firstOrNull { it.name == name }
+            }?.toSet().orEmpty()
             SecurityConfig(
                 provider = provider,
                 zones = zones,
@@ -441,6 +454,7 @@ object SecurityConfigJson {
                 blockAiScrapers = obj.jsonBoolean("blockAiScrapers") ?: defaults.blockAiScrapers,
                 ipRules = ipRules,
                 geoRules = geoRules,
+                connectedProviders = connectedProviders,
             )
         } catch (_: Exception) {
             SecurityConfig()

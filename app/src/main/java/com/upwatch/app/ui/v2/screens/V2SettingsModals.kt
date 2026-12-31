@@ -62,40 +62,43 @@ import kotlinx.coroutines.delay
 
 @Composable
 internal fun IntervalDefaultModal(
-    initial: Int,
+    initialSeconds: Int,
     onDismiss: () -> Unit,
     onSave: (Int) -> Unit,
 ) {
     V2Modal(onDismissRequest = onDismiss) {
-        IntervalModalCard(initial = initial, onDismiss = onDismiss, onSave = onSave)
+        IntervalModalCard(initialSeconds = initialSeconds, onDismiss = onDismiss, onSave = onSave)
     }
 }
 
 @SuppressLint("ConfigurationScreenWidthHeight")
 @Composable
 internal fun IntervalModalCard(
-    initial: Int,
+    initialSeconds: Int,
     onDismiss: () -> Unit,
     onSave: (Int) -> Unit,
 ) {
     val c = MaterialTheme.upWatchColors
     val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.88f).dp
-    val initialCustom = remember(initial) { IntervalOptionsLogic.fromMinutes(initial) }
-    var customMode by remember(initial) { mutableStateOf(initial !in IntervalOptionsLogic.PresetMinutes) }
-    var presetSelected by remember(initial) {
-        mutableIntStateOf(initial.takeIf { it in IntervalOptionsLogic.PresetMinutes } ?: 15)
+    val initialCustom = remember(initialSeconds) { IntervalOptionsLogic.fromSeconds(initialSeconds) }
+    val initialPresetMinutes = remember(initialSeconds) {
+        (initialSeconds / 60).takeIf { initialSeconds % 60 == 0 && it in IntervalOptionsLogic.PresetMinutes }
     }
-    var valueText by remember(initial) { mutableStateOf(initialCustom.value.toString()) }
-    var unit by remember(initial) { mutableStateOf(initialCustom.unit) }
+    var customMode by remember(initialSeconds) { mutableStateOf(initialPresetMinutes == null) }
+    var presetSelected by remember(initialSeconds) {
+        mutableIntStateOf(initialPresetMinutes ?: 15)
+    }
+    var valueText by remember(initialSeconds) { mutableStateOf(initialCustom.value.toString()) }
+    var unit by remember(initialSeconds) { mutableStateOf(initialCustom.unit) }
 
     val parsed = valueText.toIntOrNull()
-    val customMinutes = parsed?.let { IntervalOptionsLogic.customToMinutes(it, unit) }
+    val customSeconds = parsed?.let { IntervalOptionsLogic.customToSeconds(it, unit) }
     val customError = when {
         parsed == null -> null
-        customMinutes == null -> "Melebihi batas 1.440 menit"
+        customSeconds == null -> "Maksimal 24 jam (86.400 detik)"
         else -> null
     }
-    val selectedMinutes = if (customMode) customMinutes else presetSelected
+    val selectedSeconds = if (customMode) customSeconds else presetSelected * 60
 
     Column(Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState())) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -208,7 +211,7 @@ internal fun IntervalModalCard(
                     Text(
                         parsed?.let { IntervalOptionsLogic.customSummary(it, unit) } ?: "\u2014",
                         style = AppText.monoSm,
-                        color = if (customMinutes == null) c.onSurfaceMuted else c.onSurface,
+                        color = if (customSeconds == null) c.onSurfaceMuted else c.onSurface,
                         textAlign = TextAlign.End,
                     )
                 }
@@ -216,18 +219,125 @@ internal fun IntervalModalCard(
         }
         Spacer(Modifier.height(12.dp))
         InfoNote(
-            "Cek latar belakang mengikuti batas WorkManager Android (minimum 15 menit). " +
-                "Input detik dibulatkan ke atas ke menit saat disimpan.",
+            "Interval di bawah 15 menit dicek tiap detik selama aplikasi terbuka; " +
+                "cek latar belakang mengikuti batas WorkManager Android (minimum 15 menit).",
         )
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SecondaryButton("Batal", onClick = onDismiss, modifier = Modifier.weight(1f))
             PrimaryButton(
                 "Simpan",
-                onClick = { selectedMinutes?.let(onSave) },
-                enabled = selectedMinutes != null,
+                onClick = { selectedSeconds?.let(onSave) },
+                enabled = selectedSeconds != null,
                 modifier = Modifier.weight(1f),
             )
+        }
+    }
+}
+
+/** Modal ringkas untuk mengatur interval kustom monitor (termasuk 1 detik). */
+@Composable
+internal fun IntervalCustomModal(
+    initialSeconds: Int,
+    onDismiss: () -> Unit,
+    onSave: (Int) -> Unit,
+) {
+    V2Modal(onDismissRequest = onDismiss) {
+        val c = MaterialTheme.upWatchColors
+        val initial = remember(initialSeconds) { IntervalOptionsLogic.fromSeconds(initialSeconds) }
+        var valueText by remember(initialSeconds) { mutableStateOf(initial.value.toString()) }
+        var unit by remember(initialSeconds) { mutableStateOf(initial.unit) }
+        val parsed = valueText.toIntOrNull()
+        val seconds = parsed?.let { IntervalOptionsLogic.customToSeconds(it, unit) }
+        val error = when {
+            parsed == null -> null
+            seconds == null -> "Maksimal 24 jam (86.400 detik)"
+            else -> null
+        }
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconTile(Ic.Schedule, tint = c.primary, size = 40.dp, iconSize = 20.dp, radius = 12.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Interval Kustom", style = AppText.titleLg, color = c.onSurface)
+                    Text("Berlaku untuk monitor ini", style = AppText.bodyMd, color = c.onSurfaceMuted)
+                }
+                IconBoxButton(
+                    Ic.Close,
+                    "Tutup",
+                    onDismiss,
+                    containerColor = c.surfaceContainerHigh,
+                    borderColor = c.outline,
+                    tint = c.onSurfaceMuted,
+                    size = 36.dp,
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            val panelShape = RoundedCornerShape(16.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(panelShape)
+                    .background(c.background)
+                    .border(1.dp, c.outline, panelShape)
+                    .padding(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    V2TextField(
+                        value = valueText,
+                        onValueChange = { raw -> valueText = raw.filter { it.isDigit() }.take(5) },
+                        modifier = Modifier.weight(1f),
+                        mono = true,
+                        isError = error != null,
+                        keyboardType = KeyboardType.Number,
+                    )
+                    IntervalUnitSelector(
+                        selected = unit,
+                        onSelect = { unit = it },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (error != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(error, style = AppText.labelSm, color = c.statusDown)
+                }
+                Spacer(Modifier.height(12.dp))
+                V2Divider()
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "ESTIMASI CEK",
+                        style = AppText.labelSm,
+                        color = c.onSurfaceMuted,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        parsed?.let { IntervalOptionsLogic.customSummary(it, unit) } ?: "\u2014",
+                        style = AppText.monoSm,
+                        color = if (seconds == null) c.onSurfaceMuted else c.onSurface,
+                        textAlign = TextAlign.End,
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            InfoNote(
+                "Interval di bawah 15 menit dicek tiap detik selama aplikasi terbuka; " +
+                    "cek latar belakang mengikuti batas WorkManager Android (minimum 15 menit).",
+            )
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton("Batal", onClick = onDismiss, modifier = Modifier.weight(1f))
+                PrimaryButton(
+                    "Simpan",
+                    onClick = { seconds?.let(onSave) },
+                    enabled = seconds != null,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
@@ -506,7 +616,7 @@ private fun CoverageLine(text: String) {
 private fun IntervalModalPreview() {
     UpWatchTheme {
         Box(Modifier.background(MaterialTheme.upWatchColors.background).padding(16.dp)) {
-            IntervalModalCard(initial = 15, onDismiss = {}, onSave = {})
+            IntervalModalCard(initialSeconds = 900, onDismiss = {}, onSave = {})
         }
     }
 }

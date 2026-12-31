@@ -115,7 +115,7 @@ private fun TrafficAnalysisContent(
     val stats = if (state.demoActive) SecurityDemo.rangeStats[state.range] else null
     val live = if (state.demoActive) state.live else null
 
-    Box(Modifier.fillMaxSize().background(c.background)) {
+    Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             BackTopBar(
                 title = "Analisis Trafik",

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.upwatch.app.domain.logic.IntervalOptionsLogic
 import com.upwatch.app.domain.logic.SslHealth
 import com.upwatch.app.domain.model.CheckResult
 import com.upwatch.app.domain.model.DeviceKind
@@ -53,6 +54,7 @@ import com.upwatch.app.ui.theme.upWatchColors
 import com.upwatch.app.ui.v2.V2MonitorDetailViewModel
 import com.upwatch.app.ui.v2.kit.BackTopBar
 import com.upwatch.app.ui.v2.kit.ConfirmDialog
+import com.upwatch.app.ui.v2.kit.DetailSkeleton
 import com.upwatch.app.ui.v2.kit.IconBoxButton
 import com.upwatch.app.ui.v2.kit.IconTile
 import com.upwatch.app.ui.v2.kit.Ic
@@ -101,10 +103,6 @@ private fun templateOf(monitor: Monitor): DetailTemplate = when {
     else -> DetailTemplate.ROUTER
 }
 
-/** Label interval ringkas: "15 mnt", "30 mnt", "1 jam", "3 jam". */
-internal fun intervalLabelShort(minutes: Int): String =
-    if (minutes >= 60 && minutes % 60 == 0) "${minutes / 60} jam" else "$minutes mnt"
-
 /** Target ringkas untuk subjudul: tanpa skema, tetap menyertakan path. */
 private fun targetShortLabel(target: String): String {
     val stripped = target.substringAfter("://", target).substringBefore('?').substringBefore('#')
@@ -121,7 +119,7 @@ fun V2MonitorDetailScreen(
     onEdit: (Long) -> Unit,
     onOpenDns: (String) -> Unit,
     onOpenTraceroute: (String) -> Unit,
-    onOpenGlobal: () -> Unit,
+    onOpenGlobal: (String) -> Unit,
     onOpenSecurity: (String) -> Unit,
     onOpenTraffic: (String) -> Unit,
     viewModel: V2MonitorDetailViewModel = hiltViewModel(),
@@ -136,14 +134,23 @@ fun V2MonitorDetailScreen(
         if (state.deleted) onBack()
     }
 
-    Box(Modifier.fillMaxSize().background(c.background)) {
+    Box(Modifier.fillMaxSize()) {
         if (monitor == null) {
             Column(Modifier.fillMaxSize()) {
                 BackTopBar(title = "Detail Monitor", onBack = onBack)
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    if (state.isLoading) {
-                        CircularProgressIndicator(color = c.primary, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
-                    } else {
+                if (state.isLoading) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp)
+                            .padding(top = 8.dp, bottom = 24.dp),
+                    ) {
+                        DetailSkeleton()
+                    }
+                } else {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Text("Monitor tidak ditemukan.", style = AppText.bodyMd, color = c.onSurfaceMuted)
                     }
                 }
@@ -152,7 +159,7 @@ fun V2MonitorDetailScreen(
             val now = System.currentTimeMillis()
             val template = templateOf(monitor)
             val status = monitor.displayStatus()
-            val intervalText = "Interval ${intervalLabelShort(monitor.intervalMinutes)}"
+            val intervalText = "Interval ${IntervalOptionsLogic.shortLabel(monitor.intervalSeconds)}"
             val subtitle = when (template) {
                 DetailTemplate.WEBSITE -> "${targetShortLabel(monitor.target)} \u00b7 $intervalText"
                 else -> "${monitor.target} \u00b7 TCP \u00b7 $intervalText"
@@ -200,7 +207,7 @@ fun V2MonitorDetailScreen(
                         template = template,
                         status = status,
                         now = now,
-                        onOpenGlobal = onOpenGlobal,
+                        onOpenGlobal = { onOpenGlobal(monitor.target) },
                         onOpenSecurity = { onOpenSecurity(hostOfTarget(monitor.target)) },
                         onOpenTraffic = { onOpenTraffic(hostOfTarget(monitor.target)) },
                     )
@@ -657,7 +664,7 @@ private fun RouterDetailBody(
         V2Divider()
         DetailInfoRow("Grup", state.groupName ?: "-", mono = false)
         V2Divider()
-        DetailInfoRow("Interval", intervalLabelShort(monitor.intervalMinutes))
+        DetailInfoRow("Interval", IntervalOptionsLogic.shortLabel(monitor.intervalSeconds))
         V2Divider()
         DetailInfoRow(
             label = "RTT terakhir",
@@ -805,7 +812,7 @@ private fun PcDetailBody(
         V2Divider()
         DetailInfoRow("Grup", state.groupName ?: "-", mono = false)
         V2Divider()
-        DetailInfoRow("Interval", intervalLabelShort(monitor.intervalMinutes))
+        DetailInfoRow("Interval", IntervalOptionsLogic.shortLabel(monitor.intervalSeconds))
         V2Divider()
         DetailInfoRow("Wake-on-LAN", "Belum tersedia", valueColor = c.onSurfaceMuted)
     }

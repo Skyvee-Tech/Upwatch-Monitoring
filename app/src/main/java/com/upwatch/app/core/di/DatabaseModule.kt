@@ -17,7 +17,10 @@ import com.upwatch.app.data.prefs.createSecretStore
 import com.upwatch.app.data.prefs.createSettingsStore
 import com.upwatch.app.data.remote.CheckerFactory
 import com.upwatch.app.core.live.LiveModeController
+import com.upwatch.app.core.live.MonitorForegroundTicker
 import com.upwatch.app.core.live.checkActiveMonitors
+import com.upwatch.app.domain.logic.foregroundDueMonitors
+import kotlinx.coroutines.flow.first
 import com.upwatch.app.data.repository.AlertDispatcher
 import com.upwatch.app.data.repository.MonitorRepository
 import com.upwatch.app.domain.logic.CheckRunner
@@ -40,7 +43,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, "upwatch.db")
-            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
             .build()
 
     @Provides
@@ -106,4 +109,15 @@ object DatabaseModule {
         checkActiveMonitors = { checkActiveMonitors(repository) },
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     )
+
+    @Provides
+    @Singleton
+    fun provideMonitorForegroundTicker(repository: MonitorRepository): MonitorForegroundTicker =
+        MonitorForegroundTicker(
+            dueMonitorIds = { now ->
+                foregroundDueMonitors(repository.observeMonitors().first(), now).map { it.id }
+            },
+            checkMonitor = { id -> repository.checkMonitor(id) },
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        )
 }

@@ -28,6 +28,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +41,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -59,8 +63,12 @@ import com.upwatch.app.ui.v2.V2NotificationsUiState
 import com.upwatch.app.ui.v2.V2NotificationsViewModel
 import com.upwatch.app.ui.v2.kit.BackTopBar
 import com.upwatch.app.ui.v2.kit.BrandWordmark
+import com.upwatch.app.ui.v2.kit.ConfirmDialog
 import com.upwatch.app.ui.v2.kit.FilterPill
+import com.upwatch.app.ui.v2.kit.HomeSkeleton
 import com.upwatch.app.ui.v2.kit.Ic
+import com.upwatch.app.ui.v2.kit.LoadingCrossfade
+import com.upwatch.app.ui.v2.kit.NotificationsSkeleton
 import com.upwatch.app.ui.v2.kit.IconTile
 import com.upwatch.app.ui.v2.kit.PrimaryButton
 import com.upwatch.app.ui.v2.kit.RootTopBar
@@ -80,7 +88,7 @@ fun V2SplashScreen(onFinished: () -> Unit) {
         delay(700)
         onFinished()
     }
-    Box(modifier = Modifier.fillMaxSize().background(c.background)) {
+    Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.align(Alignment.Center),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -169,25 +177,25 @@ internal fun HomeContent(
     onCheckAll: () -> Unit,
 ) {
     val c = MaterialTheme.upWatchColors
-    Column(modifier = Modifier.fillMaxSize().background(c.background)) {
+    Column(modifier = Modifier.fillMaxSize()) {
         RootTopBar(unreadCount = unreadCount, onAdd = onAdd, onNotifications = onNotifications)
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
-                .padding(top = 8.dp, bottom = 24.dp),
+                .padding(top = 8.dp, bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             ScreenTitle(
                 title = "Semua Monitor",
                 trailing = state.updatedAt?.let { "Diperbarui ${formatClock(it)}" } ?: "Belum dicek",
             )
-            if (state.isLoading) {
-                Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = c.primary, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
-                }
-            } else if (state.items.isEmpty()) {
+            LoadingCrossfade(
+                loading = state.isLoading,
+                skeleton = { HomeSkeleton() },
+            ) {
+            if (state.items.isEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     CekLinkWebsiteCard(onClick = onOpenGlobal)
                     Text(
@@ -264,6 +272,7 @@ internal fun HomeContent(
                         height = 40.dp,
                     )
                 }
+            }
             }
         }
     }
@@ -372,6 +381,13 @@ fun V2NotificationsScreen(
     viewModel: V2NotificationsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    // Pesan singkat hanya lewat Toast (pop-up kecil di atas aplikasi), bukan kartu permanen.
+    LaunchedEffect(state.message) {
+        val message = state.message ?: return@LaunchedEffect
+        android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
+        viewModel.messageShown()
+    }
     NotificationsContent(
         state = state,
         onBack = onBack,
@@ -381,6 +397,7 @@ fun V2NotificationsScreen(
         onSelectTab = viewModel::selectTab,
         onMarkAllRead = viewModel::markAllRead,
         onMarkRead = viewModel::markRead,
+        onClearHistory = viewModel::clearHistory,
     )
 }
 
@@ -394,24 +411,42 @@ internal fun NotificationsContent(
     onSelectTab: (AlertTab) -> Unit,
     onMarkAllRead: () -> Unit,
     onMarkRead: (AlertEvent) -> Unit,
+    onClearHistory: () -> Unit = {},
 ) {
     val c = MaterialTheme.upWatchColors
     val now = System.currentTimeMillis()
     val unread = state.counts[AlertTab.UNREAD] ?: 0
-    Column(modifier = Modifier.fillMaxSize().background(c.background)) {
+    var confirmClear by remember { mutableStateOf(false) }
+    Column(modifier = Modifier.fillMaxSize()) {
         BackTopBar(
             title = "Notifikasi",
             onBack = onBack,
             actions = {
-                Text(
-                    "Tandai dibaca",
-                    style = AppText.labelMd,
-                    color = if (unread > 0) c.onSurfaceMuted else c.onSurfaceMuted.copy(alpha = 0.45f),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(enabled = unread > 0, onClick = onMarkAllRead)
-                        .padding(horizontal = 8.dp, vertical = 12.dp),
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Tandai dibaca",
+                        style = AppText.labelMd,
+                        color = if (unread > 0) c.onSurfaceMuted else c.onSurfaceMuted.copy(alpha = 0.45f),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(enabled = unread > 0, onClick = onMarkAllRead)
+                            .padding(horizontal = 8.dp, vertical = 12.dp),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(enabled = state.total > 0) { confirmClear = true },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Ic.DeleteSweep,
+                            contentDescription = "Hapus semua riwayat notifikasi",
+                            tint = if (state.total > 0) c.onSurfaceMuted else c.onSurfaceMuted.copy(alpha = 0.35f),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
             },
         )
         Column(
@@ -457,30 +492,30 @@ internal fun NotificationsContent(
                     }
                 }
             }
-            if (!state.isLoading && state.sections.isEmpty()) {
-                NotificationsEmptyCard(
-                    title = if (state.tab == AlertTab.UNREAD) "Semua notifikasi sudah dibaca" else "Belum ada peringatan",
-                    subtitle = if (state.tab == AlertTab.UNREAD) {
-                        "Tidak ada peringatan baru yang belum diperiksa."
-                    } else {
-                        "Peringatan baru akan muncul di sini saat monitor bermasalah atau pulih."
-                    },
-                )
-            }
-            state.sections.forEach { section ->
-                NotificationsSection(
-                    section = section,
-                    now = now,
-                    onMonitorClick = onMonitorClick,
-                    onGlobalCheck = onGlobalCheck,
-                    onMarkRead = onMarkRead,
-                )
-            }
-            if (!state.isLoading && state.tab == AlertTab.ALL && unread == 0 && state.total > 0) {
-                NotificationsEmptyCard(
-                    title = "Semua notifikasi sudah dibaca",
-                    subtitle = "Tidak ada peringatan baru yang belum diperiksa.",
-                )
+            LoadingCrossfade(
+                loading = state.isLoading,
+                skeleton = { NotificationsSkeleton() },
+            ) {
+                if (state.sections.isEmpty()) {
+                    val unreadTabEmpty = state.tab == AlertTab.UNREAD && state.total > 0
+                    NotificationsEmptyCard(
+                        title = if (unreadTabEmpty) "Belum ada peringatan baru" else "Belum ada peringatan",
+                        subtitle = if (unreadTabEmpty) {
+                            "Peringatan yang belum dibaca akan muncul di sini."
+                        } else {
+                            "Peringatan baru akan muncul di sini saat monitor bermasalah atau pulih."
+                        },
+                    )
+                }
+                state.sections.forEach { section ->
+                    NotificationsSection(
+                        section = section,
+                        now = now,
+                        onMonitorClick = onMonitorClick,
+                        onGlobalCheck = onGlobalCheck,
+                        onMarkRead = onMarkRead,
+                    )
+                }
             }
             V2ListCard {
                 Row(
@@ -501,6 +536,20 @@ internal fun NotificationsContent(
                 }
             }
         }
+    }
+    if (confirmClear) {
+        ConfirmDialog(
+            title = "Hapus semua riwayat notifikasi?",
+            message = "Seluruh peringatan di daftar ini akan dihapus. Riwayat cek dan insiden monitor tidak ikut terhapus.",
+            confirmText = "Hapus semua",
+            dismissText = "Batal",
+            destructive = true,
+            onConfirm = {
+                confirmClear = false
+                onClearHistory()
+            },
+            onDismiss = { confirmClear = false },
+        )
     }
 }
 

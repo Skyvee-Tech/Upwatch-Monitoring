@@ -1,5 +1,6 @@
 package com.upwatch.app.ui.v2
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.upwatch.app.BuildConfig
@@ -20,9 +21,11 @@ import com.upwatch.app.domain.model.AppSettings
 import com.upwatch.app.domain.model.SettingsOptions
 import com.upwatch.app.domain.model.StatusColorSlot
 import com.upwatch.app.domain.model.ThemeMode
+import com.upwatch.app.notifications.MonitorNotifier
 import com.upwatch.app.ui.theme.AccentPreset
 import com.upwatch.app.ui.theme.ThemeBuilder
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -104,9 +107,9 @@ class V2SettingsViewModel @Inject constructor(
     fun setNotifyOnSsl(enabled: Boolean) = writeSetting { settingsStore.setNotifyOnSsl(enabled) }
     fun setLiveModeEnabled(enabled: Boolean) = writeSetting { settingsStore.setLiveModeEnabled(enabled) }
 
-    fun setDefaultIntervalMinutes(minutes: Int) {
-        if (!IntervalOptionsLogic.isValidDefaultMinutes(minutes)) return
-        writeSetting { settingsStore.setDefaultIntervalMinutes(minutes) }
+    fun setDefaultIntervalSeconds(seconds: Int) {
+        if (!IntervalOptionsLogic.isValidSeconds(seconds)) return
+        writeSetting { settingsStore.setDefaultIntervalSeconds(seconds) }
     }
 
     /** Master switch Notifikasi Push: DOWN, pulih, lambat, dan SSL ikut saklar yang sama. */
@@ -338,6 +341,7 @@ data class V2ThemeUiState(
 
 @HiltViewModel
 class V2ThemeViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val settingsStore: SettingsStore,
 ) : ViewModel() {
 
@@ -364,10 +368,27 @@ class V2ThemeViewModel @Inject constructor(
     fun setAccent(argb: Long) = writeSetting { settingsStore.setAccentArgb(argb) }
     fun setStatusColor(slot: StatusColorSlot, argb: Long?) = writeSetting { settingsStore.setStatusColor(slot, argb) }
     fun setColorBlindSafe(enabled: Boolean) = writeSetting { settingsStore.setColorBlindSafe(enabled) }
+    fun setBackgroundId(id: String) = writeSetting { settingsStore.setBackgroundId(id) }
+    fun setReduceEffects(enabled: Boolean) = writeSetting { settingsStore.setReduceEffects(enabled) }
 
+    fun setLauncherIcon(id: String) {
+        viewModelScope.launch {
+            try {
+                settingsStore.setLauncherIconId(id)
+                runCatching { com.upwatch.app.core.LauncherIconManager.apply(appContext, id) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.value = _uiState.value.copy(message = "Gagal mengganti ikon launcher")
+            }
+        }
+    }
+
+    /** Simpan warna kustom: pakai sebagai aksen sekaligus masukkan ke daftar tersimpan (maks. 5). */
     fun saveCustomColor(argb: Long) {
         viewModelScope.launch {
             try {
+                settingsStore.setAccentArgb(argb)
                 val current = settingsStore.settings.first().savedCustomColors
                 if (argb in current) return@launch
                 val next = (current + argb).takeLast(ThemeBuilder.MAX_SAVED_CUSTOM_COLORS)
@@ -445,6 +466,7 @@ data class V2ChannelsUiState(
 
 @HiltViewModel
 class V2ChannelsViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val settingsStore: SettingsStore,
     private val secretStore: SecretStore,
     private val dispatcher: AlertDispatcher,
@@ -504,6 +526,46 @@ class V2ChannelsViewModel @Inject constructor(
                 throw e
             } catch (_: Exception) {
                 _uiState.value = _uiState.value.copy(message = "Gagal menyimpan pengaturan")
+            }
+        }
+    }
+
+    // --- Tembus Jangan Ganggu ---
+
+    /** Aktif hanya bila izin Akses Jangan Ganggu benar-benar diberikan; channel langsung disinkronkan. */
+    fun setBypassDnd(enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                val granted = MonitorNotifier.hasDndPolicyAccess(appContext)
+                if (enabled && !granted) {
+                    _uiState.value = _uiState.value.copy(message = "Beri izin Akses Jangan Ganggu dulu.")
+                    return@launch
+                }
+                settingsStore.setBypassDnd(enabled)
+                MonitorNotifier.syncChannels(appContext, enabled)
+                _uiState.value = _uiState.value.copy(
+                    message = if (enabled) {
+                        "Notifikasi bisa menembus mode Prioritas."
+                    } else {
+                        "Tembus Jangan Ganggu dimatikan."
+                    },
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.value = _uiState.value.copy(message = "Gagal menyimpan pengaturan")
+            }
+        }
+    }
+
+    /** Dipanggil saat layar kembali aktif: cabut bypass kalau izin sistem sudah dicabut. */
+    fun syncDndPermission() {
+        viewModelScope.launch {
+            runCatching {
+                val granted = MonitorNotifier.hasDndPolicyAccess(appContext)
+                val pref = settingsStore.settings.first().bypassDnd
+                if (pref && !granted) settingsStore.setBypassDnd(false)
+                MonitorNotifier.syncChannels(appContext, pref && granted)
             }
         }
     }

@@ -26,6 +26,8 @@ object SettingsOptions {
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.DARK,
     val defaultIntervalMinutes: Int = 15,
+    // Satuan kanonik untuk UI v2 (bisa 1 detik); defaultIntervalMinutes dipertahankan untuk UI lama.
+    val defaultIntervalSeconds: Int = defaultIntervalMinutes * 60,
     val liveModeEnabled: Boolean = false,
     val liveModeIntervalSec: Int = 30,
     val notifyOnDown: Boolean = true,
@@ -51,6 +53,14 @@ data class AppSettings(
     val webhookEnabled: Boolean = false,
     val webhookUrl: String = "",
     val webhookHeaderName: String = "",
+    // Notifikasi: tembus mode Prioritas (butuh izin Akses Jangan Ganggu).
+    val bypassDnd: Boolean = false,
+    // Tampilan: latar belakang bawaan, ikon launcher, dan efek visual.
+    val backgroundId: String = "plain",
+    val launcherIconId: String = "default",
+    val reduceEffects: Boolean = false,
+    // Cek DNS kustom (JSON array resolver {id,name,url}).
+    val dnsResolversJson: String = "",
     // Lain-lain.
     val lastUpdateCheckAt: Long = 0L,
     // Keamanan (Integrasi Keamanan, Keamanan Server, Analisis Trafik, Log Serangan).

@@ -53,6 +53,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.upwatch.app.notifications.MonitorNotifier
 import com.upwatch.app.ui.theme.AppText
 import com.upwatch.app.ui.theme.upWatchColors
 import com.upwatch.app.ui.v2.ChannelTestState
@@ -86,16 +87,24 @@ fun V2ChannelsScreen(
     val settings = state.settings
     val snackbar = remember { SnackbarHostState() }
     var permissionGranted by remember { mutableStateOf(notificationsAllowed(context)) }
+    var dndAllowed by remember { mutableStateOf(MonitorNotifier.hasDndPolicyAccess(context)) }
+    var pendingDndRequest by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf<String?>(null) }
 
     V2SnackbarEffect(state.message, snackbar, viewModel::messageShown)
 
-    // Cek ulang izin notifikasi tiap layar kembali aktif (mis. balik dari Pengaturan sistem).
+    // Cek ulang izin notifikasi & izin Jangan Ganggu tiap layar kembali aktif.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 permissionGranted = notificationsAllowed(context)
+                dndAllowed = MonitorNotifier.hasDndPolicyAccess(context)
+                viewModel.syncDndPermission()
+                if (pendingDndRequest) {
+                    pendingDndRequest = false
+                    if (dndAllowed) viewModel.setBypassDnd(true)
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -104,6 +113,24 @@ fun V2ChannelsScreen(
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         permissionGranted = if (Build.VERSION.SDK_INT >= 33) granted else notificationsAllowed(context)
+    }
+    val dndLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        dndAllowed = MonitorNotifier.hasDndPolicyAccess(context)
+        if (pendingDndRequest) {
+            pendingDndRequest = false
+            if (dndAllowed) viewModel.setBypassDnd(true)
+        }
+    }
+    val onBypassDndChange: (Boolean) -> Unit = { enabled ->
+        if (!enabled) {
+            viewModel.setBypassDnd(false)
+        } else if (dndAllowed) {
+            viewModel.setBypassDnd(true)
+        } else {
+            pendingDndRequest = true
+            runCatching { dndLauncher.launch(Intent(AndroidSettings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+                .onFailure { pendingDndRequest = false }
+        }
     }
 
     val askOrOpenSettings = {
@@ -114,7 +141,7 @@ fun V2ChannelsScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(c.background)) {
+    Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             BackTopBar(title = "Saluran Peringatan", onBack = onBack)
             Column(
@@ -183,6 +210,36 @@ fun V2ChannelsScreen(
                                 Spacer(Modifier.width(4.dp))
                                 Icon(Ic.OpenInNew, contentDescription = null, tint = c.onSurfaceMuted, modifier = Modifier.size(14.dp))
                             }
+                            Spacer(Modifier.height(12.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Tembus Jangan Ganggu", style = AppText.titleMd, color = c.onSurface)
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        if (dndAllowed) {
+                                            "Suara & pop-up tetap jalan saat mode Prioritas aktif."
+                                        } else {
+                                            "Butuh izin Akses Jangan Ganggu dari pengaturan sistem."
+                                        },
+                                        style = AppText.labelSm,
+                                        color = c.onSurfaceMuted,
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                V2Switch(
+                                    checked = settings.bypassDnd && dndAllowed,
+                                    onCheckedChange = onBypassDndChange,
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                "Hanya menembus mode Prioritas, bukan Senyap total atau Hanya alarm.",
+                                style = AppText.labelSm,
+                                color = c.onSurfaceMuted,
+                            )
                         }
                     }
                 }

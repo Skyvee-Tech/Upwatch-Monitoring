@@ -155,7 +155,7 @@ private fun AttackLogContent(
     val displayHost = host.ifBlank { "server" }
     val summary = if (state.demoActive) SecurityDemo.logSummary else null
 
-    Box(Modifier.fillMaxSize().background(c.background)) {
+    Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             BackTopBar(
                 title = "Log Serangan",

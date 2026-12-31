@@ -451,4 +451,37 @@ class SecurityLogicTest {
         assertFalse(VisitorGlobe.isLand(-45.0, -120.0))
         assertTrue(VisitorGlobe.landPoints.all { it.first in -60.0..75.0 && it.second in -180.0..180.0 })
     }
+
+    @Test
+    fun `canControl requires selected provider to be connected unless demo active`() {
+        val unconnected = SecurityConfig(provider = SecurityProvider.CLOUDFLARE)
+        assertFalse(SecurityLogic.canControl(unconnected))
+        assertTrue(SecurityLogic.canControl(unconnected, demoActive = true))
+
+        val otherConnected = SecurityConfig(
+            provider = SecurityProvider.CLOUDFLARE,
+            connectedProviders = setOf(SecurityProvider.AWS_WAF),
+        )
+        assertFalse(SecurityLogic.canControl(otherConnected))
+
+        val connected = SecurityConfig(
+            provider = SecurityProvider.CLOUDFLARE,
+            connectedProviders = setOf(SecurityProvider.CLOUDFLARE),
+        )
+        assertTrue(SecurityLogic.canControl(connected))
+    }
+
+    @Test
+    fun `config json round trips connected providers and ignores unknown names`() {
+        val config = SecurityConfig(
+            provider = SecurityProvider.CLOUDFLARE,
+            connectedProviders = setOf(SecurityProvider.CLOUDFLARE, SecurityProvider.SUCURI),
+        )
+        assertEquals(config, SecurityConfigJson.decode(SecurityConfigJson.encode(config)))
+        val decoded = SecurityConfigJson.decode(
+            """{"provider":"CLOUDFLARE","connectedProviders":["CLOUDFLARE","TIDAK_ADA",5]}""",
+        )
+        assertEquals(setOf(SecurityProvider.CLOUDFLARE), decoded.connectedProviders)
+        assertTrue(SecurityConfigJson.decode("{}").connectedProviders.isEmpty())
+    }
 }

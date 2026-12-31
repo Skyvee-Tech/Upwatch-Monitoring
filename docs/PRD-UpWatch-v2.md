@@ -653,3 +653,21 @@ Screenshot layar-layar ini boleh tetap disimpan sebagai referensi, tetapi **jang
 | Kebocoran rahasia (token Telegram/Webhook) | Keystore, tidak di-log, tidak di-ekspor |
 | Aksen buruk merusak keterbacaan | Penjaga kontras otomatis (§11.5) |
 | DB membesar | Retensi harian + downsample |
+
+---
+
+## 21. Tambahan Rilis v1.3 (31 Des 2026)
+
+Perubahan berikut melengkapi PRD v2 tanpa mengubah batasan "jujur soal data" (tanpa data palsu di build rilis):
+
+- **Interval berdetik:** nilai kanonik interval monitor dan interval default adalah detik (1..86400), dengan migrasi Room v3 yang mengisi `intervalSeconds` dari `intervalMinutes * 60`. Input kustom menerima 1 detik; preset default tetap 1/5/15/30 menit. Worker memakai toleransi `min(60 detik, interval)`; monitor berinterval < 15 menit (batas minimum WorkManager) dicek oleh ticker foreground saat aplikasi aktif.
+- **Ikon monitor kustom:** gambar dari galeri/file manager disalin dan diperkecil (maks. 256 px, JPEG) ke penyimpanan aplikasi; ikon bawaan tetap tersedia.
+- **Riwayat cek:** detail monitor menampilkan maksimal 15 cek terbaru; seluruh riwayat tetap tersimpan di database dan ikut ekspor.
+- **Cek Link Website:** pilihan contoh/preset dihapus. Cek Status Website yang dibuka dari detail monitor otomatis mengecek target monitor; dari Home/Notifikasi layar mulai kosong dan idle.
+- **Cek DNS:** resolver bawaan diperluas (Cloudflare, Google DNS, Quad9, AdGuard DNS, DNS0.EU, Mullvad DNS; dua aktif default) dan pengguna bisa mengelola resolver aktif serta menambah resolver manual (nama, alamat opsional, endpoint DoH JSON `https://`) yang diuji sebelum disimpan. Maksimal 6 resolver aktif, minimal 1.
+- **Keamanan Server:** konfigurasi menyimpan daftar provider yang pernah terhubung (`connectedProviders`) hanya setelah uji koneksi nyata berhasil. Tanpa provider terhubung (dan di luar mode demo), aksi Under Attack, pemblokiran AI, dan pemblokiran negara dinonaktifkan; mengubah zone/token menghapus status terhubung.
+- **Notifikasi:** channel berversi dengan suara kustom `res/raw/upwatch_notify.wav`, prioritas HIGH untuk heads-up, dan toggle Tembus Jangan Ganggu (butuh `ACCESS_NOTIFICATION_POLICY`, hanya berlaku pada mode Prioritas). Riwayat peringatan bisa dihapus semua; "Tandai dibaca" hanya menampilkan toast singkat saat berhasil, dan tidak ada pesan permanen "Semua notifikasi sudah dibaca".
+- **Tampilan:** Tema & Warna sesuai Stitch dengan pemilih HSV/hex, swatch tersimpan (maks. 5), kartu warna status, 5 latar prosedural, 5 ikon launcher via `activity-alias`, dan toggle "Kurangi efek visual".
+- **Navigasi & loading:** 4 tab (Home, Grup, Statistik, Pengaturan) dalam `HorizontalPager` dengan pill kaca melayang (port minimal MaterialGlass, AGSL API 34+, fallback solid API 26-33), transisi fade+slide NavHost, dan skeleton loading yang menghormati "Kurangi efek visual".
+
+**Izin:** `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`, dan `ACCESS_NOTIFICATION_POLICY` (opsional).

@@ -11,7 +11,8 @@ data class CustomInterval(val value: Int, val unit: IntervalUnit)
 
 /**
  * Aturan interval default v2 sesuai Flying Card "Interval Default": preset 1/5/15/30 menit dan
- * kustom 1..1440 detik/menit/jam. Default disimpan sebagai menit (1..1440); detik dibulatkan ke atas.
+ * kustom 1..1440 detik/menit/jam. Nilai kanonik disimpan dalam detik (1..86400); field menit lama
+ * dipertahankan untuk kompatibilitas.
  *
  * shortcut: WorkManager Android membatasi periodic work minimum 15 menit, jadi default < 15 menit
  * tetap tersimpan sebagai default monitor baru tetapi cek latar belakang efektif tiap 15 menit;
@@ -23,8 +24,40 @@ object IntervalOptionsLogic {
     const val MAX_MINUTES = 1440
     const val MIN_VALUE = 1
     const val MAX_VALUE = 1440
+    const val MIN_SECONDS = 1
+    const val MAX_SECONDS = 86_400
 
     fun isValidDefaultMinutes(minutes: Int): Boolean = minutes in MIN_MINUTES..MAX_MINUTES
+
+    fun isValidSeconds(seconds: Int): Boolean = seconds in MIN_SECONDS..MAX_SECONDS
+
+    /** Nilai kustom dalam detik; 1 detik diterima apa adanya, tanpa pembulatan ke menit. */
+    fun customToSeconds(value: Int, unit: IntervalUnit): Int? {
+        if (value !in MIN_VALUE..MAX_VALUE) return null
+        val seconds = value.toLong() * unit.secondsPerUnit
+        return seconds.takeIf { it in MIN_SECONDS.toLong()..MAX_SECONDS.toLong() }?.toInt()
+    }
+
+    /** Konversi detik tersimpan ke bentuk kustom terdekat yang pas (jam/menit/detik). */
+    fun fromSeconds(seconds: Int): CustomInterval = when {
+        seconds >= 3600 && seconds % 3600 == 0 -> CustomInterval(seconds / 3600, IntervalUnit.HOURS)
+        seconds >= 60 && seconds % 60 == 0 -> CustomInterval(seconds / 60, IntervalUnit.MINUTES)
+        else -> CustomInterval(seconds.coerceAtLeast(1), IntervalUnit.SECONDS)
+    }
+
+    /** Label ringkas interval monitor: "45 dtk", "15 mnt", "1 jam". */
+    fun shortLabel(seconds: Int): String = when {
+        seconds >= 3600 && seconds % 3600 == 0 -> "${seconds / 3600} jam"
+        seconds >= 60 && seconds % 60 == 0 -> "${seconds / 60} mnt"
+        else -> "$seconds dtk"
+    }
+
+    /** Label panjang untuk Pengaturan: "45 detik", "15 menit", "1 jam". */
+    fun displayLabelSeconds(seconds: Int): String = when {
+        seconds >= 3600 && seconds % 3600 == 0 -> "${seconds / 3600} jam"
+        seconds >= 60 && seconds % 60 == 0 -> "${seconds / 60} menit"
+        else -> "$seconds detik"
+    }
 
     fun presetTitle(minutes: Int): String = "$minutes menit"
 
@@ -47,13 +80,10 @@ object IntervalOptionsLogic {
             CustomInterval(minutes, IntervalUnit.MINUTES)
         }
 
-    /**
-     * Estimasi jumlah cek per hari dari nilai tersimpan (menit), sehingga detik yang dibulatkan
-     * ke atas tidak ditampilkan seolah mengecek tiap detik. 0 bila di luar rentang.
-     */
+    /** Estimasi jumlah cek per hari dari interval detik persis; 0 bila di luar rentang. */
     fun perDayCount(value: Int, unit: IntervalUnit): Int {
-        val minutes = customToMinutes(value, unit) ?: return 0
-        return Math.round(1440.0 / minutes).toInt()
+        val seconds = customToSeconds(value, unit) ?: return 0
+        return Math.round(86_400.0 / seconds).toInt()
     }
 
     /** Nilai dengan pemisah ribuan titik ala id-ID ("1.440") tanpa bergantung locale runtime. */
@@ -64,19 +94,14 @@ object IntervalOptionsLogic {
 
     /** Ringkasan "10 menit \u00b7 144x/hari"; null bila nilai tidak valid/melebihi 1440 menit. */
     fun customSummary(value: Int, unit: IntervalUnit): String? {
-        if (customToMinutes(value, unit) == null) return null
+        if (customToSeconds(value, unit) == null) return null
         val perDay = formatCount(perDayCount(value, unit))
         return "$value ${unit.summaryLabel} \u00b7 ${perDay}x/hari"
     }
 
-    /** Konversi ke menit tersimpan; detik dibulatkan ke atas; null bila melewati 1440 menit. */
+    /** Konversi ke menit tersimpan untuk kompatibilitas field lama; detik dibulatkan ke atas. */
     fun customToMinutes(value: Int, unit: IntervalUnit): Int? {
-        if (value !in MIN_VALUE..MAX_VALUE) return null
-        val minutes = when (unit) {
-            IntervalUnit.SECONDS -> (value + 59) / 60
-            IntervalUnit.MINUTES -> value
-            IntervalUnit.HOURS -> value * 60
-        }
-        return minutes.takeIf { it in MIN_MINUTES..MAX_MINUTES }
+        val seconds = customToSeconds(value, unit) ?: return null
+        return ((seconds + 59) / 60).takeIf { it in MIN_MINUTES..MAX_MINUTES }
     }
 }

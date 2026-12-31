@@ -1,6 +1,7 @@
 package com.upwatch.app.data.remote
 
 import com.upwatch.app.core.network.awaitResponse
+import com.upwatch.app.domain.logic.DnsResolverConfig
 import com.upwatch.app.domain.logic.DohParser
 import com.upwatch.app.domain.logic.DohResponse
 import java.io.IOException
@@ -27,10 +28,8 @@ data class DnsResolverResult(
 }
 
 /**
- * Klien DNS-over-HTTPS ke Cloudflare dan Google (PRD §13.1).
- * Endpoint & header mengikuti dokumentasi resmi:
- * - Cloudflare: GET https://cloudflare-dns.com/dns-query?name=&type= + Accept: application/dns-json
- * - Google: GET https://dns.google/resolve?name=&type= (JSON API yang sama)
+ * Klien DNS-over-HTTPS (JSON API `application/dns-json`) untuk resolver yang dipilih pengguna:
+ * preset seperti Cloudflare/Google/Quad9/AdGuard/DNS0/Mullvad atau endpoint manual.
  */
 @Singleton
 class DohClient @Inject constructor(baseClient: OkHttpClient) {
@@ -40,14 +39,20 @@ class DohClient @Inject constructor(baseClient: OkHttpClient) {
         .callTimeout(8, TimeUnit.SECONDS)
         .build()
 
-    suspend fun query(host: String, type: String): List<DnsResolverResult> = coroutineScope {
-        val cloudflare = async { queryResolver(RESOLVERS[0], host, type) }
-        val google = async { queryResolver(RESOLVERS[1], host, type) }
-        listOf(cloudflare, google).awaitAll()
+    suspend fun query(
+        resolvers: List<DnsResolverConfig>,
+        host: String,
+        type: String,
+    ): List<DnsResolverResult> = coroutineScope {
+        resolvers.map { resolver -> async { queryResolver(resolver, host, type) } }.awaitAll()
     }
 
+    /** Uji satu resolver manual sebelum disimpan. */
+    suspend fun test(resolver: DnsResolverConfig): DnsResolverResult =
+        queryResolver(resolver, "example.com", "A")
+
     private suspend fun queryResolver(
-        resolver: ResolverSpec,
+        resolver: DnsResolverConfig,
         host: String,
         type: String,
     ): DnsResolverResult {
@@ -101,14 +106,5 @@ class DohClient @Inject constructor(baseClient: OkHttpClient) {
         is SocketTimeoutException -> "Timeout"
         is IOException -> "Tidak bisa terhubung"
         else -> "Respons tidak valid"
-    }
-
-    private data class ResolverSpec(val name: String, val address: String, val endpoint: String)
-
-    private companion object {
-        val RESOLVERS = listOf(
-            ResolverSpec("Cloudflare", "1.1.1.1", "https://cloudflare-dns.com/dns-query"),
-            ResolverSpec("Google DNS", "8.8.8.8", "https://dns.google/resolve"),
-        )
     }
 }

@@ -118,10 +118,15 @@ private fun SecurityServerContent(
     val provider = state.config.provider
     val snapshot = if (state.demoActive) SecurityDemo.providerSnapshots[provider] else null
     val displayHost = host.ifBlank { "server" }
-    val connected = snapshot != null &&
-        (snapshot.connectionLabel.startsWith("API Terhubung") || snapshot.connectionLabel.contains("aktif"))
+    val controlsEnabled = SecurityLogic.canControl(state.config, state.demoActive)
+    val connected = if (state.demoActive) {
+        snapshot != null &&
+            (snapshot.connectionLabel.startsWith("API Terhubung") || snapshot.connectionLabel.contains("aktif"))
+    } else {
+        provider in state.config.connectedProviders
+    }
 
-    Box(Modifier.fillMaxSize().background(c.background)) {
+    Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             BackTopBar(
                 title = "Keamanan Server",
@@ -183,7 +188,11 @@ private fun SecurityServerContent(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = snapshot?.connectionLabel ?: "Belum terhubung",
+                                text = when {
+                                    snapshot != null -> snapshot.connectionLabel
+                                    connected -> "Terhubung \u00b7 Kredensial tersimpan"
+                                    else -> "Belum terhubung"
+                                },
                                 style = AppText.monoSm,
                                 color = if (connected) c.statusNormal else c.onSurfaceMuted,
                                 maxLines = 1,
@@ -271,6 +280,7 @@ private fun SecurityServerContent(
                                 "Tantangan JS otomatis saat DDoS"
                             },
                             checked = state.config.underAttackMode,
+                            enabled = controlsEnabled,
                             onCheckedChange = onUnderAttack,
                         )
                         Spacer(Modifier.height(12.dp))
@@ -284,8 +294,27 @@ private fun SecurityServerContent(
                                 "Dipantau \u00b7 GPTBot, ClaudeBot, CCBot"
                             },
                             checked = state.config.blockAiScrapers,
+                            enabled = controlsEnabled,
                             onCheckedChange = onAiBlock,
                         )
+                        if (!controlsEnabled) {
+                            Spacer(Modifier.height(12.dp))
+                            V2Divider()
+                            Spacer(Modifier.height(12.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    "Hubungkan penyedia di Integrasi Keamanan untuk mengaktifkan Under Attack, blokir AI, dan blokir negara.",
+                                    style = AppText.bodyMd,
+                                    color = c.onSurfaceMuted,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                SecurityTextLink(text = "Integrasi", onClick = onOpenIntegration)
+                            }
+                        }
                     }
 
                     if (snapshot != null) {
@@ -440,7 +469,11 @@ private fun SecurityServerContent(
                                         )
                                     }
                                     Spacer(Modifier.width(12.dp))
-                                    GeoActionButton(rule = rule, onClick = { onCycleGeo(country.code) })
+                                    GeoActionButton(
+                                        rule = rule,
+                                        enabled = controlsEnabled,
+                                        onClick = { onCycleGeo(country.code) },
+                                    )
                                 }
                             }
                         }
@@ -538,12 +571,13 @@ private fun HeroToggleRow(
     title: String,
     description: String,
     checked: Boolean,
+    enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val c = MaterialTheme.upWatchColors
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = AppText.titleMd, color = c.onSurface)
+            Text(title, style = AppText.titleMd, color = if (enabled) c.onSurface else c.onSurfaceMuted)
             Spacer(Modifier.height(2.dp))
             Text(
                 description,
@@ -553,7 +587,7 @@ private fun HeroToggleRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        V2Switch(checked = checked, onCheckedChange = onCheckedChange)
+        V2Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
     }
 }
 
@@ -619,21 +653,27 @@ private fun VectorRow(
 }
 
 @Composable
-private fun GeoActionButton(rule: GeoRule, onClick: () -> Unit) {
+private fun GeoActionButton(rule: GeoRule, enabled: Boolean, onClick: () -> Unit) {
     val c = MaterialTheme.upWatchColors
-    val shape = RoundedCornerShape(12.dp)
-    val fg = when (rule) {
-        GeoRule.BLOCK -> c.statusDown
-        GeoRule.CHALLENGE -> c.statusSlow
-        GeoRule.ALLOW -> c.onSurface
+    val shape = RoundedCornerShape(24.dp)
+    val fg = when {
+        !enabled -> c.onSurfaceMuted
+        rule == GeoRule.BLOCK -> c.statusDown
+        rule == GeoRule.CHALLENGE -> c.statusSlow
+        else -> c.onSurface
+    }
+    val bg = when {
+        !enabled -> c.surfaceContainer
+        rule == GeoRule.BLOCK -> c.errorContainer
+        else -> c.surfaceContainerHigh
     }
     Box(
         modifier = Modifier
             .heightIn(min = 48.dp)
             .clip(shape)
-            .background(if (rule == GeoRule.BLOCK) c.errorContainer else c.surfaceContainerHigh)
-            .border(1.dp, if (rule == GeoRule.BLOCK) c.errorBorder else c.outline, shape)
-            .clickable(onClick = onClick)
+            .background(bg)
+            .border(1.dp, if (rule == GeoRule.BLOCK && enabled) c.errorBorder else c.outline, shape)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
     ) {

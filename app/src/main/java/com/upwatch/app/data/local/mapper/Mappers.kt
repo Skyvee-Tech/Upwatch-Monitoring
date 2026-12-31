@@ -29,6 +29,7 @@ fun MonitorEntity.toDomain(): Monitor = Monitor(
     target = target,
     httpMethod = enumOrDefault(httpMethod, HttpMethod.GET),
     intervalMinutes = intervalMinutes,
+    intervalSeconds = intervalSeconds.takeIf { it > 0 } ?: (intervalMinutes.coerceAtLeast(1) * 60),
     timeoutMs = timeoutMs,
     expectedStatusMin = expectedStatusMin,
     expectedStatusMax = expectedStatusMax,
@@ -52,6 +53,7 @@ fun MonitorEntity.toDomain(): Monitor = Monitor(
     sslIssuer = sslIssuer,
     sslCheckedAt = sslCheckedAt,
     sslProtocol = sslProtocol,
+    customIconPath = customIconPath,
 )
 
 fun Monitor.toEntity(): MonitorEntity = MonitorEntity(
@@ -61,6 +63,7 @@ fun Monitor.toEntity(): MonitorEntity = MonitorEntity(
     target = target,
     httpMethod = httpMethod.name,
     intervalMinutes = intervalMinutes,
+    intervalSeconds = intervalSeconds.takeIf { it > 0 } ?: (intervalMinutes.coerceAtLeast(1) * 60),
     timeoutMs = timeoutMs,
     expectedStatusMin = expectedStatusMin,
     expectedStatusMax = expectedStatusMax,
@@ -84,6 +87,7 @@ fun Monitor.toEntity(): MonitorEntity = MonitorEntity(
     sslIssuer = sslIssuer,
     sslCheckedAt = sslCheckedAt,
     sslProtocol = sslProtocol,
+    customIconPath = customIconPath,
 )
 
 fun GroupEntity.toDomain(): Group = Group(

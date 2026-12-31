@@ -119,7 +119,7 @@ private fun SecurityIntegrationContent(
     }
     val saveEnabled = state.savePhase == SecuritySavePhase.IDLE && state.testing == null
 
-    Box(Modifier.fillMaxSize().background(c.background)) {
+    Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             BackTopBar(
                 title = "Integrasi Keamanan",

@@ -61,7 +61,10 @@ import com.upwatch.app.ui.v2.hostOfTarget
 import com.upwatch.app.ui.v2.kit.BackTopBar
 import com.upwatch.app.ui.v2.kit.Chevron
 import com.upwatch.app.ui.v2.kit.ConfirmDialog
+import com.upwatch.app.ui.v2.kit.DetailSkeleton
+import com.upwatch.app.ui.v2.kit.GroupsSkeleton
 import com.upwatch.app.ui.v2.kit.Ic
+import com.upwatch.app.ui.v2.kit.LoadingCrossfade
 import com.upwatch.app.ui.v2.kit.IconBoxButton
 import com.upwatch.app.ui.v2.kit.IconTile
 import com.upwatch.app.ui.v2.kit.MonitorStatusLine
@@ -77,6 +80,7 @@ import com.upwatch.app.ui.v2.kit.V2TextField
 import com.upwatch.app.ui.v2.kit.formatUptimeShort
 import com.upwatch.app.ui.v2.kit.groupIcon
 import com.upwatch.app.ui.v2.kit.lastCheckSummary
+import com.upwatch.app.ui.v2.kit.MonitorIconTile
 import com.upwatch.app.ui.v2.kit.monitorIcon
 
 internal val GroupIconChoices: List<Pair<String, ImageVector>> = listOf(
@@ -103,7 +107,7 @@ fun V2GroupsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showAddDialog by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
-    Box(Modifier.fillMaxSize().background(MaterialTheme.upWatchColors.background)) {
+    Box(Modifier.fillMaxSize()) {
         GroupsContent(
             state = state,
             unreadCount = unreadCount,
@@ -141,22 +145,21 @@ internal fun GroupsContent(
     onCheckAll: () -> Unit,
 ) {
     val c = MaterialTheme.upWatchColors
-    Column(Modifier.fillMaxSize().background(c.background)) {
+    Column(Modifier.fillMaxSize()) {
         RootTopBar(unreadCount = unreadCount, onAdd = onAddMonitor, onNotifications = onNotifications)
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
-                .padding(top = 8.dp, bottom = 24.dp),
+                .padding(top = 8.dp, bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text("Grup", style = AppText.headlineLg, color = c.onSurface)
-            if (state.isLoading) {
-                Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = c.primary, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
-                }
-            } else {
+            LoadingCrossfade(
+                loading = state.isLoading,
+                skeleton = { GroupsSkeleton() },
+            ) {
                 val regular = state.cards.filterNot { it.isPcGroup }
                 val pcGroups = state.cards.filter { it.isPcGroup }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -356,7 +359,7 @@ fun V2GroupDetailScreen(
     LaunchedEffect(state.deleted) {
         if (state.deleted) onBack()
     }
-    Box(Modifier.fillMaxSize().background(c.background)) {
+    Box(Modifier.fillMaxSize()) {
         GroupDetailContent(
             state = state,
             onBack = onBack,
@@ -417,7 +420,7 @@ internal fun GroupDetailContent(
         GroupTemplate.PC -> "Cari PC, laptop, atau alamat IP lokal..."
     }
     var query by rememberSaveable { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().background(c.background)) {
+    Column(Modifier.fillMaxSize()) {
         BackTopBar(
             title = group?.name ?: "Detail Grup",
             subtitle = group?.let { state.subtitle },
@@ -426,7 +429,17 @@ internal fun GroupDetailContent(
                 IconBoxButton(Ic.Add, "Tambah monitor", onClick = onAddMonitor)
             },
         )
-        if (!state.isLoading && group == null) {
+        if (state.isLoading) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 8.dp, bottom = 24.dp),
+            ) {
+                DetailSkeleton()
+            }
+        } else if (group == null) {
             Text(
                 "Grup tidak ditemukan.",
                 style = AppText.bodyMd,
@@ -434,7 +447,7 @@ internal fun GroupDetailContent(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(32.dp),
             )
-        } else if (group != null) {
+        } else {
             val visible = state.items.filter {
                 query.isBlank() ||
                     it.monitor.name.contains(query, ignoreCase = true) ||
@@ -585,7 +598,8 @@ private fun GroupMonitorCard(
         onClick = onClick,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(
+            MonitorIconTile(
+                monitor = monitor,
                 icon = icon,
                 tint = if (isDown) c.statusDown else c.onSurfaceMuted,
                 background = if (isDown) c.errorContainer else c.surfaceContainerHigh,

@@ -25,6 +25,7 @@ interface SettingsStore {
 
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setDefaultIntervalMinutes(minutes: Int)
+    suspend fun setDefaultIntervalSeconds(seconds: Int)
     suspend fun setLiveModeEnabled(enabled: Boolean)
     suspend fun setLiveModeIntervalSec(seconds: Int)
     suspend fun setNotifyOnDown(enabled: Boolean)
@@ -49,6 +50,11 @@ interface SettingsStore {
     suspend fun setWebhookEnabled(enabled: Boolean)
     suspend fun setWebhookUrl(url: String)
     suspend fun setWebhookHeaderName(name: String)
+    suspend fun setBypassDnd(enabled: Boolean)
+    suspend fun setBackgroundId(id: String)
+    suspend fun setLauncherIconId(id: String)
+    suspend fun setReduceEffects(enabled: Boolean)
+    suspend fun setDnsResolversJson(json: String)
     suspend fun setLastUpdateCheckAt(timestamp: Long)
 
     // Keamanan v2 (token API disimpan di SecretStore).
@@ -59,6 +65,7 @@ interface SettingsStore {
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 private val THEME_MODE = stringPreferencesKey("theme_mode")
 private val DEFAULT_INTERVAL_MINUTES = intPreferencesKey("default_interval_minutes")
+private val DEFAULT_INTERVAL_SECONDS = intPreferencesKey("default_interval_seconds")
 private val LIVE_MODE_ENABLED = booleanPreferencesKey("live_mode_enabled")
 private val LIVE_MODE_INTERVAL_SEC = intPreferencesKey("live_mode_interval_sec")
 private val NOTIFY_ON_DOWN = booleanPreferencesKey("notify_on_down")
@@ -82,6 +89,11 @@ private val TELEGRAM_CHAT_ID = stringPreferencesKey("telegram_chat_id")
 private val WEBHOOK_ENABLED = booleanPreferencesKey("webhook_enabled")
 private val WEBHOOK_URL = stringPreferencesKey("webhook_url")
 private val WEBHOOK_HEADER_NAME = stringPreferencesKey("webhook_header_name")
+private val BYPASS_DND = booleanPreferencesKey("bypass_dnd")
+private val BACKGROUND_ID = stringPreferencesKey("background_id")
+private val LAUNCHER_ICON_ID = stringPreferencesKey("launcher_icon_id")
+private val REDUCE_EFFECTS = booleanPreferencesKey("reduce_effects")
+private val DNS_RESOLVERS_JSON = stringPreferencesKey("dns_resolvers_json")
 private val LAST_UPDATE_CHECK_AT = longPreferencesKey("last_update_check_at")
 private val SECURITY_CONFIG = stringPreferencesKey("security_config")
 
@@ -90,13 +102,17 @@ class PreferencesSettingsStore(private val dataStore: DataStore<Preferences>) : 
 
     override val settings: Flow<AppSettings> = dataStore.data.map { preferences ->
         val defaults = AppSettings()
+        val defaultIntervalMinutes = preferences[DEFAULT_INTERVAL_MINUTES]
+            ?.takeIf { IntervalOptionsLogic.isValidDefaultMinutes(it) }
+            ?: defaults.defaultIntervalMinutes
         AppSettings(
             themeMode = preferences[THEME_MODE]
                 ?.let { stored -> ThemeMode.entries.firstOrNull { it.name == stored } }
                 ?: defaults.themeMode,
-            defaultIntervalMinutes = preferences[DEFAULT_INTERVAL_MINUTES]
-                ?.takeIf { IntervalOptionsLogic.isValidDefaultMinutes(it) }
-                ?: defaults.defaultIntervalMinutes,
+            defaultIntervalMinutes = defaultIntervalMinutes,
+            defaultIntervalSeconds = preferences[DEFAULT_INTERVAL_SECONDS]
+                ?.takeIf { IntervalOptionsLogic.isValidSeconds(it) }
+                ?: defaultIntervalMinutes * 60,
             liveModeEnabled = preferences[LIVE_MODE_ENABLED] ?: defaults.liveModeEnabled,
             liveModeIntervalSec = preferences[LIVE_MODE_INTERVAL_SEC]
                 ?.takeIf { it in SettingsOptions.LiveModeIntervalSec }
@@ -128,6 +144,11 @@ class PreferencesSettingsStore(private val dataStore: DataStore<Preferences>) : 
             webhookEnabled = preferences[WEBHOOK_ENABLED] ?: defaults.webhookEnabled,
             webhookUrl = preferences[WEBHOOK_URL] ?: defaults.webhookUrl,
             webhookHeaderName = preferences[WEBHOOK_HEADER_NAME] ?: defaults.webhookHeaderName,
+            bypassDnd = preferences[BYPASS_DND] ?: defaults.bypassDnd,
+            backgroundId = preferences[BACKGROUND_ID] ?: defaults.backgroundId,
+            launcherIconId = preferences[LAUNCHER_ICON_ID] ?: defaults.launcherIconId,
+            reduceEffects = preferences[REDUCE_EFFECTS] ?: defaults.reduceEffects,
+            dnsResolversJson = preferences[DNS_RESOLVERS_JSON] ?: defaults.dnsResolversJson,
             lastUpdateCheckAt = preferences[LAST_UPDATE_CHECK_AT] ?: defaults.lastUpdateCheckAt,
             securityConfig = SecurityConfigJson.decode(preferences[SECURITY_CONFIG]),
         )
@@ -139,7 +160,19 @@ class PreferencesSettingsStore(private val dataStore: DataStore<Preferences>) : 
 
     override suspend fun setDefaultIntervalMinutes(minutes: Int) {
         if (!IntervalOptionsLogic.isValidDefaultMinutes(minutes)) return
-        dataStore.edit { preferences -> preferences[DEFAULT_INTERVAL_MINUTES] = minutes }
+        dataStore.edit { preferences ->
+            preferences[DEFAULT_INTERVAL_MINUTES] = minutes
+            // Nilai detik lama dibuang supaya pembacaan kembali memakai menit ini.
+            preferences.remove(DEFAULT_INTERVAL_SECONDS)
+        }
+    }
+
+    override suspend fun setDefaultIntervalSeconds(seconds: Int) {
+        if (!IntervalOptionsLogic.isValidSeconds(seconds)) return
+        dataStore.edit { preferences ->
+            preferences[DEFAULT_INTERVAL_SECONDS] = seconds
+            preferences[DEFAULT_INTERVAL_MINUTES] = (seconds + 59) / 60
+        }
     }
 
     override suspend fun setLiveModeEnabled(enabled: Boolean) {
@@ -232,6 +265,26 @@ class PreferencesSettingsStore(private val dataStore: DataStore<Preferences>) : 
 
     override suspend fun setWebhookHeaderName(name: String) {
         dataStore.edit { preferences -> preferences[WEBHOOK_HEADER_NAME] = name }
+    }
+
+    override suspend fun setBypassDnd(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[BYPASS_DND] = enabled }
+    }
+
+    override suspend fun setBackgroundId(id: String) {
+        dataStore.edit { preferences -> preferences[BACKGROUND_ID] = id }
+    }
+
+    override suspend fun setLauncherIconId(id: String) {
+        dataStore.edit { preferences -> preferences[LAUNCHER_ICON_ID] = id }
+    }
+
+    override suspend fun setReduceEffects(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[REDUCE_EFFECTS] = enabled }
+    }
+
+    override suspend fun setDnsResolversJson(json: String) {
+        dataStore.edit { preferences -> preferences[DNS_RESOLVERS_JSON] = json }
     }
 
     override suspend fun setLastUpdateCheckAt(timestamp: Long) {

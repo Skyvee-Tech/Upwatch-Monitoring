@@ -41,8 +41,10 @@ import com.upwatch.app.ui.v2.kit.AccentSegmented
 import com.upwatch.app.ui.v2.kit.DonutChart
 import com.upwatch.app.ui.v2.kit.HeatmapChart
 import com.upwatch.app.ui.v2.kit.Ic
+import com.upwatch.app.ui.v2.kit.LoadingCrossfade
 import com.upwatch.app.ui.v2.kit.RootTopBar
 import com.upwatch.app.ui.v2.kit.ScreenTitle
+import com.upwatch.app.ui.v2.kit.StatsSkeleton
 import com.upwatch.app.ui.v2.kit.V2Card
 import com.upwatch.app.ui.v2.kit.V2Divider
 import com.upwatch.app.ui.v2.kit.V2ProgressBar
@@ -73,14 +75,14 @@ fun V2StatsScreen(
 ) {
     val c = MaterialTheme.upWatchColors
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    Column(modifier = Modifier.fillMaxSize().background(c.background)) {
+    Column(modifier = Modifier.fillMaxSize()) {
         RootTopBar(unreadCount = unreadCount, onAdd = onAdd, onNotifications = onNotifications)
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
-                .padding(top = 8.dp, bottom = 24.dp),
+                .padding(top = 8.dp, bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             ScreenTitle("Statistik")
@@ -91,26 +93,25 @@ fun V2StatsScreen(
                 onSelect = { viewModel.setRange(StatRanges[it]) },
             )
             val data = state.data
-            when {
-                state.isLoading && data == null -> Box(
-                    Modifier.fillMaxWidth().padding(vertical = 40.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator(color = c.primary, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
+            LoadingCrossfade(
+                loading = state.isLoading && data == null,
+                skeleton = { StatsSkeleton() },
+            ) {
+                when {
+                    data == null -> Text(
+                        state.error?.let { "Gagal memuat statistik. Coba lagi." } ?: "Statistik belum tersedia.",
+                        style = AppText.bodyMd,
+                        color = c.onSurfaceMuted,
+                        modifier = Modifier.padding(vertical = 24.dp),
+                    )
+                    state.isEmpty -> Text(
+                        "Belum ada monitor untuk dihitung. Tambahkan monitor terlebih dahulu.",
+                        style = AppText.bodyMd,
+                        color = c.onSurfaceMuted,
+                        modifier = Modifier.padding(vertical = 24.dp),
+                    )
+                    else -> StatsContent(data = data, downDurations = state.downDurations)
                 }
-                data == null -> Text(
-                    state.error?.let { "Gagal memuat statistik. Coba lagi." } ?: "Statistik belum tersedia.",
-                    style = AppText.bodyMd,
-                    color = c.onSurfaceMuted,
-                    modifier = Modifier.padding(vertical = 24.dp),
-                )
-                state.isEmpty -> Text(
-                    "Belum ada monitor untuk dihitung. Tambahkan monitor terlebih dahulu.",
-                    style = AppText.bodyMd,
-                    color = c.onSurfaceMuted,
-                    modifier = Modifier.padding(vertical = 24.dp),
-                )
-                else -> StatsContent(data = data, downDurations = state.downDurations)
             }
         }
     }

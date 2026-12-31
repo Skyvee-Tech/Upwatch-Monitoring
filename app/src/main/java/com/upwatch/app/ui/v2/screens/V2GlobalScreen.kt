@@ -55,8 +55,6 @@ import com.upwatch.app.ui.v2.kit.formatMsRounded
 import com.upwatch.app.ui.v2.kit.formatResponseCompact
 import java.util.Locale
 
-private val GlobalPresets = listOf("blog.example.org", "shop.example.id", "toko.example.id", "api.example.com")
-
 private const val GLOBAL_UNAVAILABLE_DESC =
     "Layanan probe publik sedang tidak dapat dihubungi atau kena batas. Coba lagi beberapa saat lagi; pemantauan lokal tetap berjalan."
 private const val REGION_UNAVAILABLE_DESC =
@@ -187,7 +185,7 @@ fun V2GlobalScreen(
     val c = MaterialTheme.upWatchColors
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    Column(Modifier.fillMaxSize().background(c.background)) {
+    Column(Modifier.fillMaxSize()) {
         BackTopBar(
             title = "Cek Status Website",
             onBack = onBack,
@@ -206,7 +204,7 @@ fun V2GlobalScreen(
                     value = state.input,
                     onValueChange = viewModel::onInputChange,
                     modifier = Modifier.weight(1f),
-                    placeholder = "https://contoh.com",
+                    placeholder = "https://",
                     mono = true,
                     isError = state.inputError != null,
                     keyboardType = KeyboardType.Uri,
@@ -225,24 +223,6 @@ fun V2GlobalScreen(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(state.inputError!!, style = AppText.bodyMd, color = c.statusDown)
-                }
-            }
-
-            val activeHost = if (state.isRunning || !state.hasResult) {
-                hostOnly(state.input)
-            } else {
-                hostOnly(state.checkedUrl ?: state.input)
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                GlobalPresets.forEach { host ->
-                    PresetChip(
-                        text = host,
-                        selected = host == activeHost,
-                        onClick = { viewModel.selectPreset("https://$host") },
-                    )
                 }
             }
 
@@ -349,29 +329,6 @@ private fun CheckActionButton(enabled: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text("Cek", style = AppText.labelMd, color = c.surface)
-    }
-}
-
-@Composable
-private fun PresetChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    val c = MaterialTheme.upWatchColors
-    val shape = RoundedCornerShape(999.dp)
-    Box(
-        modifier = Modifier
-            .height(32.dp)
-            .clip(shape)
-            .background(if (selected) c.onSurface else c.surfaceContainer)
-            .then(if (selected) Modifier else Modifier.border(1.dp, c.outline, shape))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            style = AppText.monoSm,
-            color = if (selected) c.surface else c.onSurfaceMuted,
-            maxLines = 1,
-        )
     }
 }
 

@@ -62,6 +62,8 @@ data class SecurityConfig(
     val blockAiScrapers: Boolean = false,
     val ipRules: List<IpRule>? = null,
     val geoRules: Map<String, GeoRule> = emptyMap(),
+    /** Penyedia yang sudah lolos uji koneksi nyata dan konfigurasinya tersimpan. */
+    val connectedProviders: Set<SecurityProvider> = emptySet(),
 )
 
 /** Warna semantik untuk angka/label keamanan. */

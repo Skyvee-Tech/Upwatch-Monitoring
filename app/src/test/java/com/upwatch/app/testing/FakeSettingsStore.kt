@@ -28,7 +28,13 @@ class FakeSettingsStore(initial: AppSettings = AppSettings()) : SettingsStore {
 
     override suspend fun setThemeMode(mode: ThemeMode) = write { it.copy(themeMode = mode) }
 
-    override suspend fun setDefaultIntervalMinutes(minutes: Int) = write { it.copy(defaultIntervalMinutes = minutes) }
+    override suspend fun setDefaultIntervalMinutes(minutes: Int) = write {
+        it.copy(defaultIntervalMinutes = minutes, defaultIntervalSeconds = minutes * 60)
+    }
+
+    override suspend fun setDefaultIntervalSeconds(seconds: Int) = write {
+        it.copy(defaultIntervalSeconds = seconds, defaultIntervalMinutes = (seconds + 59) / 60)
+    }
 
     override suspend fun setLiveModeEnabled(enabled: Boolean) = write { it.copy(liveModeEnabled = enabled) }
 
@@ -75,6 +81,16 @@ class FakeSettingsStore(initial: AppSettings = AppSettings()) : SettingsStore {
     override suspend fun setWebhookUrl(url: String) = write { it.copy(webhookUrl = url) }
 
     override suspend fun setWebhookHeaderName(name: String) = write { it.copy(webhookHeaderName = name) }
+
+    override suspend fun setBypassDnd(enabled: Boolean) = write { it.copy(bypassDnd = enabled) }
+
+    override suspend fun setBackgroundId(id: String) = write { it.copy(backgroundId = id) }
+
+    override suspend fun setLauncherIconId(id: String) = write { it.copy(launcherIconId = id) }
+
+    override suspend fun setReduceEffects(enabled: Boolean) = write { it.copy(reduceEffects = enabled) }
+
+    override suspend fun setDnsResolversJson(json: String) = write { it.copy(dnsResolversJson = json) }
 
     override suspend fun setLastUpdateCheckAt(timestamp: Long) = write { it.copy(lastUpdateCheckAt = timestamp) }
 

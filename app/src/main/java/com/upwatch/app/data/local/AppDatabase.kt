@@ -15,7 +15,7 @@ import com.upwatch.app.data.local.entity.GroupEntity
 import com.upwatch.app.data.local.entity.IncidentEntity
 import com.upwatch.app.data.local.entity.MonitorEntity
 
-/** Database Room lokal (PRD §6); versi 2 menambah grup, feed alert, dan kolom SSL/deviceKind. */
+/** Database Room lokal (PRD §6); versi 3 menambah interval detik dan ikon kustom monitor. */
 @Database(
     entities = [
         MonitorEntity::class,
@@ -24,7 +24,7 @@ import com.upwatch.app.data.local.entity.MonitorEntity
         GroupEntity::class,
         AlertEventEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -66,6 +66,15 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE monitors ADD COLUMN sslIssuer TEXT")
                 db.execSQL("ALTER TABLE monitors ADD COLUMN sslCheckedAt INTEGER")
                 db.execSQL("ALTER TABLE monitors ADD COLUMN sslProtocol TEXT")
+            }
+        }
+
+        /** Migrasi 2 → 3: interval detik diisi dari menit lama, ikon kustom default null. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE monitors ADD COLUMN intervalSeconds INTEGER NOT NULL DEFAULT 900")
+                db.execSQL("ALTER TABLE monitors ADD COLUMN customIconPath TEXT")
+                db.execSQL("UPDATE monitors SET intervalSeconds = intervalMinutes * 60")
             }
         }
     }

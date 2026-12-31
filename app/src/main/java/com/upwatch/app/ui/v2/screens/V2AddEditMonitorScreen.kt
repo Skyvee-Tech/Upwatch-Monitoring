@@ -1,5 +1,7 @@
 package com.upwatch.app.ui.v2.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,10 +46,12 @@ import com.upwatch.app.domain.logic.MonitorFormError
 import com.upwatch.app.domain.model.CheckErrorType
 import com.upwatch.app.domain.model.DeviceKind
 import com.upwatch.app.domain.model.HttpMethod
+import com.upwatch.app.domain.model.Monitor
 import com.upwatch.app.domain.model.MonitorType
 import com.upwatch.app.ui.theme.AppText
 import com.upwatch.app.ui.theme.upWatchColors
 import com.upwatch.app.ui.v2.V2AddEditMonitorViewModel
+import com.upwatch.app.domain.logic.IntervalOptionsLogic
 import com.upwatch.app.ui.v2.V2IntervalOptions
 import com.upwatch.app.ui.v2.kit.AccentSegmented
 import com.upwatch.app.ui.v2.kit.BackTopBar
@@ -55,6 +59,8 @@ import com.upwatch.app.ui.v2.kit.ChoicePill
 import com.upwatch.app.ui.v2.kit.Ic
 import com.upwatch.app.ui.v2.kit.InfoNote
 import com.upwatch.app.ui.v2.kit.PrimaryButton
+import com.upwatch.app.ui.v2.kit.IconBoxButton
+import com.upwatch.app.ui.v2.kit.MonitorIconTile
 import com.upwatch.app.ui.v2.kit.SecondaryButton
 import com.upwatch.app.ui.v2.kit.ToggleRow
 import com.upwatch.app.ui.v2.kit.V2Card
@@ -92,12 +98,16 @@ fun V2AddEditMonitorScreen(
     var attempted by remember { mutableStateOf(false) }
     // ICMP Ping ditampilkan sesuai desain tapi belum didukung; tap menampilkan penjelasan jujur.
     var icmpNotice by remember { mutableStateOf(false) }
+    var showCustomInterval by remember { mutableStateOf(false) }
+    val iconPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) viewModel.onIconPicked(uri)
+    }
 
     LaunchedEffect(state.saved) {
         if (state.saved) onSaved()
     }
 
-    Box(Modifier.fillMaxSize().background(c.background)) {
+    Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             BackTopBar(
                 title = if (state.isEditing) "Ubah Monitor" else "Tambah Monitor",
@@ -162,6 +172,50 @@ fun V2AddEditMonitorScreen(
                         // Kartu 1: identitas, target, dan grup.
                         V2Card(padding = PaddingValues(16.dp)) {
                             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    MonitorIconTile(
+                                        monitor = Monitor(
+                                            name = state.name,
+                                            type = state.type,
+                                            target = state.target,
+                                            deviceKind = state.deviceKind,
+                                            customIconPath = state.customIconPath,
+                                        ),
+                                        size = 52.dp,
+                                        iconSize = 24.dp,
+                                        radius = 14.dp,
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Ikon Monitor", style = AppText.titleMd, color = c.onSurface)
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(
+                                            when {
+                                                state.isIconBusy -> "Memproses gambar..."
+                                                state.customIconPath != null -> "Ikon kustom aktif."
+                                                else -> "Pilih dari galeri atau file manager."
+                                            },
+                                            style = AppText.labelSm,
+                                            color = c.onSurfaceMuted,
+                                        )
+                                    }
+                                    if (state.customIconPath != null) {
+                                        IconBoxButton(
+                                            icon = Ic.Close,
+                                            contentDescription = "Hapus ikon kustom",
+                                            onClick = viewModel::onIconRemoved,
+                                            size = 48.dp,
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                    }
+                                    SecondaryButton(
+                                        text = if (state.customIconPath == null) "Pilih" else "Ganti",
+                                        onClick = { iconPicker.launch("image/*") },
+                                        enabled = !state.isIconBusy,
+                                        height = 48.dp,
+                                    )
+                                }
+                                state.iconError?.let { FormError(it) }
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     FormLabel("Nama Monitor")
                                     V2TextField(
@@ -260,27 +314,27 @@ fun V2AddEditMonitorScreen(
                                         modifier = Modifier.weight(1f),
                                     )
                                     Text(
-                                        intervalLabelShort(state.intervalMinutes),
+                                        IntervalOptionsLogic.shortLabel(state.intervalSeconds),
                                         style = AppText.monoSm,
                                         color = c.onSurface,
                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                                     V2IntervalOptions.forEach { minutes ->
-                                        val selected = state.intervalMinutes == minutes
+                                        val selected = state.intervalSeconds == minutes * 60
                                         val shape = RoundedCornerShape(999.dp)
                                         Box(
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(40.dp)
+                                                .height(48.dp)
                                                 .clip(shape)
                                                 .background(if (selected) c.onSurface else c.surface)
                                                 .border(1.dp, if (selected) Color.Transparent else c.outline, shape)
-                                                .clickable { viewModel.onIntervalChange(minutes) },
+                                                .clickable { viewModel.onIntervalChangeSeconds(minutes * 60) },
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Text(
-                                                intervalLabelShort(minutes),
+                                                IntervalOptionsLogic.shortLabel(minutes * 60),
                                                 style = AppText.labelMd,
                                                 color = if (selected) c.surface else c.onSurfaceMuted,
                                                 maxLines = 1,
@@ -288,28 +342,33 @@ fun V2AddEditMonitorScreen(
                                         }
                                     }
                                 }
-                                // Default interval kustom (1..1440) tetap bisa dipakai walau di luar 4 pill desain.
-                                if (state.intervalMinutes !in V2IntervalOptions) {
-                                    val customShape = RoundedCornerShape(999.dp)
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(40.dp)
-                                            .clip(customShape)
-                                            .background(c.onSurface)
-                                            .clickable { viewModel.onIntervalChange(state.intervalMinutes) },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            "${intervalLabelShort(state.intervalMinutes)} \u00b7 kustom",
-                                            style = AppText.labelMd,
-                                            color = c.surface,
-                                            maxLines = 1,
-                                        )
-                                    }
+                                // Pill kustom: buka modal detik/menit/jam; nilai di luar preset tampil terpilih.
+                                val isCustom = V2IntervalOptions.none { it * 60 == state.intervalSeconds }
+                                val customShape = RoundedCornerShape(999.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .clip(customShape)
+                                        .background(if (isCustom) c.onSurface else c.surface)
+                                        .border(1.dp, if (isCustom) Color.Transparent else c.outline, customShape)
+                                        .clickable { showCustomInterval = true },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        if (isCustom) {
+                                            "${IntervalOptionsLogic.shortLabel(state.intervalSeconds)} \u00b7 kustom"
+                                        } else {
+                                            "Kustom (detik/menit/jam)"
+                                        },
+                                        style = AppText.labelMd,
+                                        color = if (isCustom) c.surface else c.onSurfaceMuted,
+                                        maxLines = 1,
+                                    )
                                 }
                                 Text(
-                                    "Cek latar belakang mengikuti batas WorkManager Android (minimum 15 menit).",
+                                    "Interval di bawah 15 menit dicek tiap detik selama aplikasi terbuka; " +
+                                        "cek latar belakang mengikuti batas WorkManager Android (minimum 15 menit).",
                                     style = AppText.labelSm,
                                     color = c.onSurfaceMuted,
                                     modifier = Modifier.padding(horizontal = 4.dp),
@@ -456,6 +515,16 @@ fun V2AddEditMonitorScreen(
                     }
                 }
             }
+        }
+        if (showCustomInterval) {
+            IntervalCustomModal(
+                initialSeconds = state.intervalSeconds,
+                onDismiss = { showCustomInterval = false },
+                onSave = { seconds ->
+                    viewModel.onIntervalChangeSeconds(seconds)
+                    showCustomInterval = false
+                },
+            )
         }
     }
 }

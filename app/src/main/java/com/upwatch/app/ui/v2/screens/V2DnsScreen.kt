@@ -34,13 +34,18 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.upwatch.app.data.remote.DnsResolverResult
+import com.upwatch.app.domain.logic.DnsResolverConfig
+import com.upwatch.app.domain.logic.DnsResolverLogic
 import com.upwatch.app.domain.logic.DohParser
 import com.upwatch.app.ui.theme.AppText
 import com.upwatch.app.ui.theme.upWatchColors
+import com.upwatch.app.ui.v2.V2DnsUiState
 import com.upwatch.app.ui.v2.V2DnsViewModel
 import com.upwatch.app.ui.v2.kit.BackTopBar
 import com.upwatch.app.ui.v2.kit.Ic
+import com.upwatch.app.ui.v2.kit.IconBoxButton
 import com.upwatch.app.ui.v2.kit.PrimaryButton
+import com.upwatch.app.ui.v2.kit.SecondaryButton
 import com.upwatch.app.ui.v2.kit.V2Card
 import com.upwatch.app.ui.v2.kit.V2Divider
 import com.upwatch.app.ui.v2.kit.V2TextField
@@ -57,7 +62,7 @@ fun V2DnsScreen(
     val c = MaterialTheme.upWatchColors
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    Column(Modifier.fillMaxSize().background(c.background)) {
+    Column(Modifier.fillMaxSize()) {
         BackTopBar(
             title = "Cek DNS",
             onBack = onBack,
@@ -112,6 +117,35 @@ fun V2DnsScreen(
                 }
             }
 
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "${state.resolvers.size} resolver aktif",
+                    style = AppText.labelMd,
+                    color = c.onSurfaceMuted,
+                    modifier = Modifier.weight(1f),
+                )
+                SecondaryButton(
+                    text = if (state.showResolverManager) "Tutup" else "Kelola Resolver",
+                    onClick = viewModel::toggleResolverManager,
+                    icon = Ic.Tune,
+                    height = 48.dp,
+                )
+            }
+            if (state.showResolverManager) {
+                ResolverManagerCard(
+                    state = state,
+                    onToggle = viewModel::toggleResolver,
+                    onRemoveCustom = viewModel::removeCustomResolver,
+                    onNameChange = viewModel::onCustomNameChange,
+                    onAddressChange = viewModel::onCustomAddressChange,
+                    onEndpointChange = viewModel::onCustomEndpointChange,
+                    onTestAndAdd = viewModel::testAndAddCustomResolver,
+                )
+            }
+
             when {
                 state.isLoading -> Box(
                     Modifier.fillMaxWidth().padding(vertical = 32.dp),
@@ -123,7 +157,7 @@ fun V2DnsScreen(
                 state.results.isNotEmpty() -> {
                     DnsAgreementCard(results = state.results, type = state.queriedType)
                     Text(
-                        "Resolver Publik",
+                        "Hasil per Resolver",
                         style = AppText.labelMd,
                         color = c.onSurfaceMuted,
                     )
@@ -155,6 +189,119 @@ fun V2DnsScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ResolverManagerCard(
+    state: V2DnsUiState,
+    onToggle: (DnsResolverConfig) -> Unit,
+    onRemoveCustom: (String) -> Unit,
+    onNameChange: (String) -> Unit,
+    onAddressChange: (String) -> Unit,
+    onEndpointChange: (String) -> Unit,
+    onTestAndAdd: () -> Unit,
+) {
+    val c = MaterialTheme.upWatchColors
+    V2Card(padding = PaddingValues(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Provider Resolver", style = AppText.titleMd, color = c.onSurface)
+            DnsResolverLogic.presetsBySelection(state.resolvers).forEach { (preset, active) ->
+                ResolverToggleRow(preset = preset, active = active, onClick = { onToggle(preset) })
+            }
+            val custom = state.resolvers.filter { !it.builtIn }
+            if (custom.isNotEmpty()) {
+                V2Divider()
+                Text("Resolver Manual", style = AppText.titleMd, color = c.onSurface)
+                custom.forEach { resolver ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(resolver.name, style = AppText.labelLg, color = c.onSurface)
+                            Text(resolver.endpoint, style = AppText.monoSm, color = c.onSurfaceMuted)
+                        }
+                        IconBoxButton(
+                            icon = Ic.Delete,
+                            contentDescription = "Hapus ${resolver.name}",
+                            onClick = { onRemoveCustom(resolver.id) },
+                            size = 48.dp,
+                        )
+                    }
+                }
+            }
+            state.resolverMessage?.let {
+                Text(it, style = AppText.labelSm, color = c.statusSlow)
+            }
+            V2Divider()
+            Text("Tambah Resolver Manual", style = AppText.titleMd, color = c.onSurface)
+            Text(
+                "Endpoint DoH JSON (Accept: application/dns-json). Diuji dulu sebelum disimpan.",
+                style = AppText.labelSm,
+                color = c.onSurfaceMuted,
+            )
+            V2TextField(
+                value = state.customName,
+                onValueChange = onNameChange,
+                placeholder = "Nama resolver",
+                enabled = !state.isTestingCustom,
+            )
+            V2TextField(
+                value = state.customAddress,
+                onValueChange = onAddressChange,
+                placeholder = "Alamat IP (opsional)",
+                mono = true,
+                enabled = !state.isTestingCustom,
+            )
+            V2TextField(
+                value = state.customEndpoint,
+                onValueChange = onEndpointChange,
+                placeholder = "https://resolver.domain/dns-query",
+                mono = true,
+                isError = state.customError != null,
+                keyboardType = KeyboardType.Uri,
+                enabled = !state.isTestingCustom,
+            )
+            state.customError?.let { DnsErrorRow(it) }
+            SecondaryButton(
+                text = if (state.isTestingCustom) "Menguji..." else "Uji & Simpan",
+                onClick = onTestAndAdd,
+                enabled = !state.isTestingCustom,
+                icon = Ic.Add,
+                modifier = Modifier.fillMaxWidth(),
+                height = 48.dp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ResolverToggleRow(
+    preset: DnsResolverConfig,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    val c = MaterialTheme.upWatchColors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(preset.name, style = AppText.labelLg, color = c.onSurface)
+            Text(preset.address, style = AppText.monoSm, color = c.onSurfaceMuted)
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            if (active) "Aktif" else "Mati",
+            style = AppText.labelMd,
+            color = if (active) c.statusNormal else c.onSurfaceMuted,
+        )
     }
 }
 

@@ -1,8 +1,11 @@
 package com.upwatch.app.ui.v2
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.upwatch.app.data.local.MonitorIconStore
 import com.upwatch.app.data.prefs.SettingsStore
 import com.upwatch.app.data.remote.CheckHostProbeProvider
 import com.upwatch.app.data.remote.CheckerFactory
@@ -16,6 +19,8 @@ import com.upwatch.app.data.remote.TracerouteUnsupportedException
 import com.upwatch.app.data.repository.CheckRunResult
 import com.upwatch.app.data.repository.MonitorRepository
 import com.upwatch.app.domain.logic.DnsInput
+import com.upwatch.app.domain.logic.DnsResolverConfig
+import com.upwatch.app.domain.logic.DnsResolverLogic
 import com.upwatch.app.domain.logic.GlobalVerdict
 import com.upwatch.app.domain.logic.GlobalVerdictEvaluator
 import com.upwatch.app.domain.logic.IntervalOptionsLogic
@@ -34,6 +39,7 @@ import com.upwatch.app.domain.model.MonitorType
 import com.upwatch.app.domain.model.ResponseStats
 import com.upwatch.app.domain.model.SeriesBucket
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -213,7 +219,8 @@ class V2MonitorDetailViewModel @Inject constructor(
         val uptime = runCatching { repository.uptimePercent(monitorId, since) }.getOrNull()
         val stats = runCatching { repository.responseStats(monitorId, since) }.getOrNull()
         val incidents = runCatching { repository.incidents(monitorId) }.getOrDefault(emptyList())
-        val recent = runCatching { repository.recentChecks(monitorId, 4) }.getOrDefault(emptyList())
+        // Tampilan detail dibatasi 15 cek terbaru; riwayat lengkap tetap tersimpan di database.
+        val recent = runCatching { repository.recentChecks(monitorId, MAX_DISPLAYED_CHECKS) }.getOrDefault(emptyList())
         val last24 = runCatching {
             repository.checksSince(now - DAY_MS)[monitorId].orEmpty().filter { it.timestamp >= now - DAY_MS }
         }.getOrDefault(emptyList())
@@ -248,6 +255,7 @@ class V2MonitorDetailViewModel @Inject constructor(
 
     private companion object {
         const val KEY_RANGE = "v2_range"
+        const val MAX_DISPLAYED_CHECKS = 15
     }
 }
 
@@ -270,7 +278,10 @@ data class V2AddEditMonitorUiState(
     val groups: List<Group> = emptyList(),
     val addingGroup: Boolean = false,
     val newGroupName: String = "",
-    val intervalMinutes: Int = 15,
+    val customIconPath: String? = null,
+    val isIconBusy: Boolean = false,
+    val iconError: String? = null,
+    val intervalSeconds: Int = 900,
     val advancedExpanded: Boolean = false,
     val httpMethod: HttpMethod = HttpMethod.GET,
     val timeoutSecondsText: String = "10",
@@ -295,6 +306,7 @@ data class V2AddEditMonitorUiState(
 
 @HiltViewModel
 class V2AddEditMonitorViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val savedStateHandle: SavedStateHandle,
     private val repository: MonitorRepository,
     private val checkerFactory: CheckerFactory,
@@ -344,10 +356,10 @@ class V2AddEditMonitorViewModel @Inject constructor(
     private fun applyDefaultInterval() {
         viewModelScope.launch {
             try {
-                val minutes = settingsStore.settings.first().defaultIntervalMinutes
-                if (!IntervalOptionsLogic.isValidDefaultMinutes(minutes) || savedStateHandle.get<Int>(KEY_INTERVAL) != null) return@launch
-                savedStateHandle[KEY_INTERVAL] = minutes
-                _uiState.value = _uiState.value.copy(intervalMinutes = minutes)
+                val seconds = settingsStore.settings.first().defaultIntervalSeconds
+                if (!IntervalOptionsLogic.isValidSeconds(seconds) || savedStateHandle.get<Int>(KEY_INTERVAL_SECONDS) != null) return@launch
+                savedStateHandle[KEY_INTERVAL_SECONDS] = seconds
+                _uiState.value = _uiState.value.copy(intervalSeconds = seconds)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -387,10 +399,40 @@ class V2AddEditMonitorViewModel @Inject constructor(
         updateField { it.copy(deviceKind = kind) }
     }
 
-    fun onIntervalChange(minutes: Int) {
-        if (!IntervalOptionsLogic.isValidDefaultMinutes(minutes)) return
-        savedStateHandle[KEY_INTERVAL] = minutes
-        updateField { it.copy(intervalMinutes = minutes) }
+    fun onIntervalChangeSeconds(seconds: Int) {
+        if (!IntervalOptionsLogic.isValidSeconds(seconds)) return
+        savedStateHandle[KEY_INTERVAL_SECONDS] = seconds
+        updateField { it.copy(intervalSeconds = seconds) }
+    }
+
+    fun onIconPicked(uri: Uri) {
+        if (_uiState.value.isIconBusy) return
+        _uiState.value = _uiState.value.copy(isIconBusy = true, iconError = null)
+        viewModelScope.launch {
+            val path = MonitorIconStore.save(appContext, uri)
+            val current = _uiState.value
+            if (path == null) {
+                _uiState.value = current.copy(isIconBusy = false, iconError = "Gagal membaca gambar. Coba gambar lain.")
+                return@launch
+            }
+            val previous = current.customIconPath
+            // Hapus file sementara lama yang bukan ikon asli monitor.
+            if (previous != null && previous != originalMonitor?.customIconPath && previous != path) {
+                MonitorIconStore.delete(previous)
+            }
+            val next = current.copy(isIconBusy = false, customIconPath = path, iconError = null)
+            _uiState.value = next
+            persistForm(next)
+        }
+    }
+
+    fun onIconRemoved() {
+        val current = _uiState.value
+        val previous = current.customIconPath ?: return
+        if (previous != originalMonitor?.customIconPath) MonitorIconStore.delete(previous)
+        val next = current.copy(customIconPath = null, iconError = null)
+        _uiState.value = next
+        persistForm(next)
     }
 
     fun onGroupSelect(id: Long?) {
@@ -558,6 +600,9 @@ class V2AddEditMonitorViewModel @Inject constructor(
                         // Monitor sudah tersimpan; gagal cek pertama bukan alasan bikin duplikat.
                     }
                 }
+                // Ikon lama boleh dihapus setelah monitor tersimpan dengan ikon baru/kosong.
+                val oldIcon = originalMonitor?.customIconPath
+                if (oldIcon != null && oldIcon != monitor.customIconPath) MonitorIconStore.delete(oldIcon)
                 _uiState.value = _uiState.value.copy(isSaving = false, saved = true)
             } catch (e: CancellationException) {
                 throw e
@@ -669,7 +714,11 @@ class V2AddEditMonitorViewModel @Inject constructor(
                         target = monitor.target,
                         deviceKind = monitor.deviceKind,
                         groupId = monitor.groupId,
-                        intervalMinutes = monitor.intervalMinutes.takeIf { IntervalOptionsLogic.isValidDefaultMinutes(it) } ?: 15,
+                        customIconPath = monitor.customIconPath,
+                        intervalSeconds = monitor.intervalSeconds
+                            .takeIf { IntervalOptionsLogic.isValidSeconds(it) }
+                            ?: (monitor.intervalMinutes * 60).takeIf { IntervalOptionsLogic.isValidSeconds(it) }
+                            ?: 900,
                         httpMethod = monitor.httpMethod,
                         timeoutSecondsText = seconds.toString(),
                         expectedStatusMinText = monitor.expectedStatusMin.toString(),
@@ -717,7 +766,8 @@ class V2AddEditMonitorViewModel @Inject constructor(
             type = state.type,
             target = validation.normalizedTarget,
             httpMethod = if (state.type == MonitorType.HTTP) state.httpMethod else HttpMethod.GET,
-            intervalMinutes = state.intervalMinutes,
+            intervalMinutes = ((state.intervalSeconds + 59) / 60).coerceAtLeast(1),
+            intervalSeconds = state.intervalSeconds,
             timeoutMs = timeout,
             expectedStatusMin = if (state.type == MonitorType.HTTP) statusMin else DEFAULT_STATUS_MIN,
             expectedStatusMax = if (state.type == MonitorType.HTTP) statusMax else DEFAULT_STATUS_MAX,
@@ -727,6 +777,7 @@ class V2AddEditMonitorViewModel @Inject constructor(
             ignoreSslErrors = if (state.type == MonitorType.HTTP) state.ignoreSslErrors else false,
             deviceKind = state.deviceKind,
             groupId = state.groupId,
+            customIconPath = state.customIconPath,
             checkSsl = if (state.type == MonitorType.HTTP) state.checkSsl else false,
             sslWarnDays = warnDays,
         )
@@ -746,8 +797,9 @@ class V2AddEditMonitorViewModel @Inject constructor(
         target = savedStateHandle.get<String>(KEY_TARGET) ?: prefillTarget.orEmpty(),
         deviceKind = enumFromHandle(KEY_DEVICE_KIND, DeviceKind.WEBSITE_API),
         groupId = savedStateHandle.get<Long>(KEY_GROUP_ID) ?: prefillGroupId,
-        intervalMinutes = (savedStateHandle.get<Int>(KEY_INTERVAL) ?: 15)
-            .takeIf { IntervalOptionsLogic.isValidDefaultMinutes(it) } ?: 15,
+        customIconPath = savedStateHandle.get<String>(KEY_CUSTOM_ICON),
+        intervalSeconds = (savedStateHandle.get<Int>(KEY_INTERVAL_SECONDS) ?: 900)
+            .takeIf { IntervalOptionsLogic.isValidSeconds(it) } ?: 900,
         advancedExpanded = savedStateHandle.get<Boolean>(KEY_ADVANCED) ?: false,
         httpMethod = enumFromHandle(KEY_METHOD, HttpMethod.GET),
         timeoutSecondsText = savedStateHandle.get<String>(KEY_TIMEOUT) ?: "10",
@@ -767,7 +819,8 @@ class V2AddEditMonitorViewModel @Inject constructor(
         savedStateHandle[KEY_TARGET] = state.target
         savedStateHandle[KEY_DEVICE_KIND] = state.deviceKind.name
         savedStateHandle[KEY_GROUP_ID] = state.groupId
-        savedStateHandle[KEY_INTERVAL] = state.intervalMinutes
+        savedStateHandle[KEY_CUSTOM_ICON] = state.customIconPath
+        savedStateHandle[KEY_INTERVAL_SECONDS] = state.intervalSeconds
         savedStateHandle[KEY_ADVANCED] = state.advancedExpanded
         savedStateHandle[KEY_METHOD] = state.httpMethod.name
         savedStateHandle[KEY_TIMEOUT] = state.timeoutSecondsText
@@ -793,7 +846,8 @@ class V2AddEditMonitorViewModel @Inject constructor(
         const val KEY_TARGET = "v2_form_target"
         const val KEY_DEVICE_KIND = "v2_form_device_kind"
         const val KEY_GROUP_ID = "v2_form_group_id"
-        const val KEY_INTERVAL = "v2_form_interval"
+        const val KEY_CUSTOM_ICON = "v2_form_custom_icon"
+        const val KEY_INTERVAL_SECONDS = "v2_form_interval_seconds"
         const val KEY_ADVANCED = "v2_form_advanced"
         const val KEY_METHOD = "v2_form_method"
         const val KEY_TIMEOUT = "v2_form_timeout_seconds"
@@ -827,12 +881,21 @@ data class V2DnsUiState(
     val results: List<DnsResolverResult> = emptyList(),
     val inputError: String? = null,
     val queryError: String? = null,
+    val resolvers: List<DnsResolverConfig> = DnsResolverLogic.DEFAULT_ACTIVE,
+    val showResolverManager: Boolean = false,
+    val customName: String = "",
+    val customAddress: String = "",
+    val customEndpoint: String = "",
+    val customError: String? = null,
+    val isTestingCustom: Boolean = false,
+    val resolverMessage: String? = null,
 )
 
 @HiltViewModel
 class V2DnsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val dohClient: DohClient,
+    private val settingsStore: SettingsStore,
 ) : ViewModel() {
 
     // Host dari layar detail monitor (rute dns?host=...) dipakai sebagai isian awal.
@@ -843,7 +906,120 @@ class V2DnsViewModel @Inject constructor(
     private var queryJob: Job? = null
 
     init {
-        check()
+        viewModelScope.launch {
+            val stored = runCatching { settingsStore.settings.first().dnsResolversJson }.getOrDefault("")
+            val active = DnsResolverLogic.parse(stored)
+            _uiState.update { it.copy(resolvers = active) }
+            check()
+        }
+    }
+
+    fun toggleResolverManager() {
+        _uiState.update {
+            it.copy(
+                showResolverManager = !it.showResolverManager,
+                customError = null,
+                resolverMessage = null,
+            )
+        }
+    }
+
+    fun toggleResolver(resolver: DnsResolverConfig) {
+        val current = _uiState.value
+        val next = DnsResolverLogic.toggle(current.resolvers, resolver)
+        if (next == current.resolvers) {
+            val message = if (current.resolvers.size == 1 && current.resolvers.any { it.id == resolver.id }) {
+                "Minimal satu resolver harus aktif."
+            } else {
+                "Maksimal ${DnsResolverLogic.MAX_RESOLVERS} resolver aktif."
+            }
+            _uiState.update { it.copy(resolverMessage = message) }
+            return
+        }
+        _uiState.update { it.copy(resolvers = next, resolverMessage = null) }
+        persistResolvers(next)
+        if (current.hasSearched) check()
+    }
+
+    fun removeCustomResolver(id: String) {
+        val current = _uiState.value
+        if (current.resolvers.size <= 1) {
+            _uiState.update { it.copy(resolverMessage = "Minimal satu resolver harus aktif.") }
+            return
+        }
+        val next = current.resolvers.filterNot { it.id == id }
+        _uiState.update { it.copy(resolvers = next, resolverMessage = null) }
+        persistResolvers(next)
+        if (current.hasSearched) check()
+    }
+
+    fun onCustomNameChange(value: String) {
+        _uiState.update { it.copy(customName = value, customError = null) }
+    }
+
+    fun onCustomAddressChange(value: String) {
+        _uiState.update { it.copy(customAddress = value, customError = null) }
+    }
+
+    fun onCustomEndpointChange(value: String) {
+        _uiState.update { it.copy(customEndpoint = value, customError = null) }
+    }
+
+    fun testAndAddCustomResolver() {
+        val state = _uiState.value
+        if (state.isTestingCustom) return
+        val normalized = DnsResolverLogic.normalizeEndpoint(state.customEndpoint)
+        val error = DnsResolverLogic.validateCustom(
+            name = state.customName,
+            address = state.customAddress,
+            endpoint = state.customEndpoint,
+            existing = state.resolvers,
+        )
+        if (error != null) {
+            _uiState.update { it.copy(customError = error) }
+            return
+        }
+        val candidate = DnsResolverConfig(
+            id = DnsResolverLogic.newCustomId(state.resolvers),
+            name = state.customName.trim(),
+            address = state.customAddress.trim(),
+            endpoint = normalized!!,
+            builtIn = false,
+        )
+        _uiState.update { it.copy(isTestingCustom = true, customError = null, resolverMessage = null) }
+        viewModelScope.launch {
+            val result = runCatching { dohClient.test(candidate) }.getOrNull()
+            if (result == null || !result.success) {
+                _uiState.update {
+                    it.copy(
+                        isTestingCustom = false,
+                        customError = "Uji koneksi gagal: ${result?.error ?: "tidak bisa menghubungi resolver"}.",
+                    )
+                }
+                return@launch
+            }
+            val latest = _uiState.value
+            val next = DnsResolverLogic.addOrReplace(latest.resolvers, candidate)
+            _uiState.update {
+                it.copy(
+                    isTestingCustom = false,
+                    resolvers = next,
+                    customName = "",
+                    customAddress = "",
+                    customEndpoint = "",
+                    customError = null,
+                    resolverMessage = "${candidate.name} tersimpan dan berhasil diuji (${result.elapsedMs} ms).",
+                )
+            }
+            persistResolvers(next)
+            if (latest.hasSearched) check()
+        }
+    }
+
+    private fun persistResolvers(resolvers: List<DnsResolverConfig>) {
+        viewModelScope.launch {
+            runCatching { settingsStore.setDnsResolversJson(DnsResolverLogic.encode(resolvers)) }
+        }
     }
 
     fun onInputChange(value: String) {
@@ -888,7 +1064,7 @@ class V2DnsViewModel @Inject constructor(
         }
         queryJob = viewModelScope.launch {
             try {
-                val results = dohClient.query(host, type)
+                val results = dohClient.query(_uiState.value.resolvers, host, type)
                 _uiState.update { it.copy(isLoading = false, results = results) }
             } catch (e: CancellationException) {
                 throw e
@@ -1031,7 +1207,7 @@ class V2TracerouteViewModel @Inject constructor(
 // ---------------------------------------------------------------------------
 
 data class V2GlobalUiState(
-    val input: String = "https://blog.example.org",
+    val input: String = "",
     val isRunning: Boolean = false,
     val hasResult: Boolean = false,
     val localResult: CheckResult? = null,
@@ -1047,26 +1223,24 @@ data class V2GlobalUiState(
 
 @HiltViewModel
 class V2GlobalViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
     private val checkerFactory: CheckerFactory,
     private val probeProvider: GlobalProbeProvider,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(V2GlobalUiState())
+    private val initialTarget: String = savedStateHandle.get<String>("target").orEmpty()
+    private val _uiState = MutableStateFlow(V2GlobalUiState(input = initialTarget))
     val uiState: StateFlow<V2GlobalUiState> = _uiState.asStateFlow()
     val sourceName: String get() = probeProvider.sourceName
     private var job: Job? = null
 
     init {
-        check()
+        // Hanya auto-cek kalau dibuka dari detail monitor dengan target; dari Home input kosong & idle.
+        if (initialTarget.isNotBlank()) check()
     }
 
     fun onInputChange(value: String) {
         _uiState.update { it.copy(input = value, inputError = null) }
-    }
-
-    fun selectPreset(url: String) {
-        _uiState.update { it.copy(input = url, inputError = null) }
-        check()
     }
 
     fun retry() {
@@ -1085,7 +1259,7 @@ class V2GlobalViewModel @Inject constructor(
         )
         if (validation.targetError != null) {
             _uiState.update {
-                it.copy(inputError = "Masukkan tautan yang valid, misalnya https://contoh.com.")
+                it.copy(inputError = "Masukkan tautan yang valid, diawali http:// atau https://.")
             }
             return
         }

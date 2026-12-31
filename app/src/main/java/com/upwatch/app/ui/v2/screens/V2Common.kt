@@ -32,11 +32,11 @@ import com.upwatch.app.ui.v2.HomeMonitorItem
 import com.upwatch.app.ui.v2.kit.DayBars
 import com.upwatch.app.ui.v2.kit.Ic
 import com.upwatch.app.ui.v2.kit.IconTile
+import com.upwatch.app.ui.v2.kit.MonitorIconTile
 import com.upwatch.app.ui.v2.kit.MonitorStatusLine
 import com.upwatch.app.ui.v2.kit.V2Card
 import com.upwatch.app.ui.v2.kit.formatUptimeShort
 import com.upwatch.app.ui.v2.kit.lastCheckSummary
-import com.upwatch.app.ui.v2.kit.monitorIcon
 
 /** Tampilkan pesan snackbar satu kali lalu panggil [onShown] untuk membersihkan state. */
 @Composable
@@ -68,8 +68,8 @@ fun V2MonitorCard(
         onClick = onClick,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(
-                icon = monitorIcon(monitor),
+            MonitorIconTile(
+                monitor = monitor,
                 tint = if (isDown) c.statusDown else c.onSurfaceMuted,
                 background = if (isDown) c.errorContainer else c.surfaceContainerHigh,
                 border = if (isDown) c.errorBorder else c.outline,

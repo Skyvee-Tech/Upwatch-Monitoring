@@ -58,12 +58,13 @@ class IntervalOptionsTest {
     }
 
     @Test
-    fun `per day estimate uses saved minutes so rounded seconds stay honest`() {
+    fun `per day estimate counts exact seconds including sub-minute intervals`() {
         assertEquals(144, IntervalOptionsLogic.perDayCount(10, IntervalUnit.MINUTES))
         assertEquals(24, IntervalOptionsLogic.perDayCount(1, IntervalUnit.HOURS))
         assertEquals(1, IntervalOptionsLogic.perDayCount(24, IntervalUnit.HOURS))
-        // 30 detik disimpan sebagai 1 menit, jadi estimasinya 1440x/hari, bukan 2880x.
-        assertEquals(1440, IntervalOptionsLogic.perDayCount(30, IntervalUnit.SECONDS))
+        // 1 detik kini interval sah, jadi estimasi memakai detik persis.
+        assertEquals(86400, IntervalOptionsLogic.perDayCount(1, IntervalUnit.SECONDS))
+        assertEquals(2880, IntervalOptionsLogic.perDayCount(30, IntervalUnit.SECONDS))
         assertEquals(0, IntervalOptionsLogic.perDayCount(0, IntervalUnit.SECONDS))
         assertEquals(0, IntervalOptionsLogic.perDayCount(25, IntervalUnit.HOURS))
     }
@@ -71,11 +72,32 @@ class IntervalOptionsTest {
     @Test
     fun `custom summary matches design format and rejects overflow`() {
         assertEquals("10 menit \u00b7 144x/hari", IntervalOptionsLogic.customSummary(10, IntervalUnit.MINUTES))
-        assertEquals("30 detik \u00b7 1.440x/hari", IntervalOptionsLogic.customSummary(30, IntervalUnit.SECONDS))
+        assertEquals("30 detik \u00b7 2.880x/hari", IntervalOptionsLogic.customSummary(30, IntervalUnit.SECONDS))
         assertEquals("2 jam \u00b7 12x/hari", IntervalOptionsLogic.customSummary(2, IntervalUnit.HOURS))
         assertNull(IntervalOptionsLogic.customSummary(0, IntervalUnit.MINUTES))
         assertNull(IntervalOptionsLogic.customSummary(1441, IntervalUnit.MINUTES))
         assertNull(IntervalOptionsLogic.customSummary(25, IntervalUnit.HOURS))
+    }
+
+    @Test
+    fun `seconds helpers accept one second and derive readable labels`() {
+        assertTrue(IntervalOptionsLogic.isValidSeconds(1))
+        assertTrue(IntervalOptionsLogic.isValidSeconds(86400))
+        assertFalse(IntervalOptionsLogic.isValidSeconds(0))
+        assertFalse(IntervalOptionsLogic.isValidSeconds(86401))
+        assertEquals(1, IntervalOptionsLogic.customToSeconds(1, IntervalUnit.SECONDS))
+        assertEquals(90, IntervalOptionsLogic.customToSeconds(90, IntervalUnit.SECONDS))
+        assertEquals(3600, IntervalOptionsLogic.customToSeconds(1, IntervalUnit.HOURS))
+        assertNull(IntervalOptionsLogic.customToSeconds(86401, IntervalUnit.SECONDS))
+        assertEquals(CustomInterval(45, IntervalUnit.SECONDS), IntervalOptionsLogic.fromSeconds(45))
+        assertEquals(CustomInterval(2, IntervalUnit.MINUTES), IntervalOptionsLogic.fromSeconds(120))
+        assertEquals(CustomInterval(1, IntervalUnit.HOURS), IntervalOptionsLogic.fromSeconds(3600))
+        assertEquals("45 dtk", IntervalOptionsLogic.shortLabel(45))
+        assertEquals("15 mnt", IntervalOptionsLogic.shortLabel(900))
+        assertEquals("1 jam", IntervalOptionsLogic.shortLabel(3600))
+        assertEquals("45 detik", IntervalOptionsLogic.displayLabelSeconds(45))
+        assertEquals("2 menit", IntervalOptionsLogic.displayLabelSeconds(120))
+        assertEquals("1 jam", IntervalOptionsLogic.displayLabelSeconds(3600))
     }
 
     @Test

@@ -12,6 +12,7 @@ data class MonitorEntity(
     val target: String,
     val httpMethod: String = "GET",
     val intervalMinutes: Int = 15,
+    val intervalSeconds: Int = intervalMinutes * 60,
     val timeoutMs: Int = 10_000,
     val expectedStatusMin: Int = 200,
     val expectedStatusMax: Int = 399,
@@ -36,4 +37,5 @@ data class MonitorEntity(
     val sslIssuer: String? = null,
     val sslCheckedAt: Long? = null,
     val sslProtocol: String? = null,
+    val customIconPath: String? = null,
 )

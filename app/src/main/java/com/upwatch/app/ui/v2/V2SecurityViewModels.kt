@@ -70,6 +70,7 @@ data class SecurityIntegrationUiState(
     val ipInput: String = "",
     val ipError: String? = null,
     val geoRules: Map<String, GeoRule> = emptyMap(),
+    val connectedProviders: Set<SecurityProvider> = emptySet(),
     val savePhase: SecuritySavePhase = SecuritySavePhase.IDLE,
     val message: String? = null,
 )
@@ -122,6 +123,7 @@ class V2SecurityIntegrationViewModel @Inject constructor(
                     blockAiScrapers = working.blockAiScrapers,
                     ipRules = working.ipRules.orEmpty(),
                     geoRules = working.geoRules,
+                    connectedProviders = working.connectedProviders,
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -141,6 +143,7 @@ class V2SecurityIntegrationViewModel @Inject constructor(
             zones = state.zones + (provider to value),
             statuses = state.statuses + (provider to "Belum diuji"),
             statusTones = state.statusTones + (provider to SecurityTone.NEUTRAL),
+            connectedProviders = state.connectedProviders - provider,
         )
     }
 
@@ -149,6 +152,7 @@ class V2SecurityIntegrationViewModel @Inject constructor(
             tokens = state.tokens + (provider to value),
             statuses = state.statuses + (provider to "Belum diuji"),
             statusTones = state.statusTones + (provider to SecurityTone.NEUTRAL),
+            connectedProviders = state.connectedProviders - provider,
         )
     }
 
@@ -231,6 +235,12 @@ class V2SecurityIntegrationViewModel @Inject constructor(
                     testing = null,
                     statuses = it.statuses + (provider to label),
                     statusTones = it.statusTones + (provider to tone),
+                    // Hanya uji koneksi yang berhasil yang membuka aksi mitigasi setelah disimpan.
+                    connectedProviders = if (tone == SecurityTone.NORMAL) {
+                        it.connectedProviders + provider
+                    } else {
+                        it.connectedProviders - provider
+                    },
                 )
             }
         }
@@ -256,6 +266,7 @@ class V2SecurityIntegrationViewModel @Inject constructor(
             blockAiScrapers = state.blockAiScrapers,
             ipRules = state.ipRules,
             geoRules = state.geoRules,
+            connectedProviders = state.connectedProviders,
         )
         _uiState.update { it.copy(savePhase = SecuritySavePhase.SAVING) }
         viewModelScope.launch {
@@ -344,14 +355,30 @@ class V2SecurityServerViewModel @Inject constructor(
         updateConfig { it.copy(provider = provider) }
     }
 
-    fun setUnderAttackMode(enabled: Boolean) = updateConfig { it.copy(underAttackMode = enabled) }
+    fun setUnderAttackMode(enabled: Boolean) = updateConfig(requireConnected = true) {
+        it.copy(underAttackMode = enabled)
+    }
 
-    fun setBlockAiScrapers(enabled: Boolean) = updateConfig { it.copy(blockAiScrapers = enabled) }
+    fun setBlockAiScrapers(enabled: Boolean) = updateConfig(requireConnected = true) {
+        it.copy(blockAiScrapers = enabled)
+    }
 
-    fun cycleGeoRule(code: String) = updateConfig { SecurityLogic.cycleGeoRule(it, code) }
+    fun cycleGeoRule(code: String) = updateConfig(requireConnected = true) {
+        SecurityLogic.cycleGeoRule(it, code)
+    }
 
-    private fun updateConfig(transform: (SecurityConfig) -> SecurityConfig) {
-        val previous = _uiState.value.config
+    private fun updateConfig(
+        requireConnected: Boolean = false,
+        transform: (SecurityConfig) -> SecurityConfig,
+    ) {
+        val current = _uiState.value
+        if (requireConnected && !SecurityLogic.canControl(current.config, current.demoActive)) {
+            _uiState.update {
+                it.copy(message = "Hubungkan ${current.config.provider.displayName} di Integrasi Keamanan dulu.")
+            }
+            return
+        }
+        val previous = current.config
         val next = transform(previous)
         _uiState.update { it.copy(config = next) }
         viewModelScope.launch {
@@ -389,12 +416,20 @@ class V2SecurityServerViewModel @Inject constructor(
                     return@launch
                 }
                 when (val result = tester.test(provider, zone, token)) {
-                    is SecurityConnectionResult.Connected -> _uiState.update {
-                        it.copy(
-                            syncing = false,
-                            lastSyncLabel = "Sinkron baru saja",
-                            message = "Koneksi ${provider.displayName} terverifikasi (${result.latencyMs} ms)",
-                        )
+                    is SecurityConnectionResult.Connected -> {
+                        val verified = _uiState.value.config.let { config ->
+                            if (provider in config.connectedProviders) config
+                            else config.copy(connectedProviders = config.connectedProviders + provider)
+                        }
+                        runCatching { settingsStore.setSecurityConfig(verified) }
+                        _uiState.update {
+                            it.copy(
+                                config = verified,
+                                syncing = false,
+                                lastSyncLabel = "Sinkron baru saja",
+                                message = "Koneksi ${provider.displayName} terverifikasi (${result.latencyMs} ms)",
+                            )
+                        }
                     }
                     is SecurityConnectionResult.Failed -> _uiState.update {
                         it.copy(syncing = false, message = result.message)

@@ -470,3 +470,31 @@ Status: **selesai di kode, build, unit test, lint, dan verifikasi visual via Tin
 - Traceroute sukses/gagal, state kosong tanpa data demo, serta font scale 1.3/TalkBack belum diuji di perangkat.
 - Tombol "Kelola" Saluran Peringatan hanya dari kartu Notifikasi (bukan dari Home, sesuai desain); header "+" Saluran Peringatan tidak ada.
 - Klik Saran & Dukungan hanya diverifikasi sampai intent `ACTION_VIEW` `https://wa.me/...` terkirim dan ikonnya tampil; pengiriman pesan WhatsApp tidak diuji (sesuai instruksi pengguna).
+
+## Rilis v1.3.0 — Tampilan, Notifikasi, Navigasi, dan Diagnostik (31 Desember 2026)
+
+**Konteks:** rilis fitur v1.3 di branch `feat/v1.3-appearance-notifications`, mencakup permintaan pengguna untuk interval berdetik, ikon monitor kustom, Cek Link Website tanpa contoh, gating Keamanan Server, Cek DNS multi-resolver, Tema & Warna sesuai Stitch, pembersihan notifikasi, suara/heads-up + Tembus Jangan Ganggu, navbar kaca mengambang yang bisa digeser, dan skeleton loading.
+
+**Yang dikerjakan:**
+- **Interval 1 detik:** `intervalSeconds` (1..86400) menjadi nilai kanonik monitor + default; migrasi Room v2->v3 mengisi dari `intervalMinutes * 60`; preset 1/5/15/30 menit dan modal kustom Dtk/Mnt/Jam menerima 1 detik; `DueMonitorFilter` memakai toleransi `min(60 dtk, interval)`; ticker foreground `MonitorForegroundTicker` mengecek monitor < 15 menit tiap detik saat aplikasi aktif (WorkManager tetap untuk interval >= 15 menit).
+- **Ikon monitor kustom:** `MonitorIconStore` menyalin gambar galeri/file manager ke `filesDir/monitor_icons` (maks. 256 px, JPEG) dan dipakai di kartu Home, Grup, Detail, dan Notifikasi; ikon bawaan tetap ada.
+- **Riwayat cek:** detail monitor menampilkan maks. 15 cek terbaru (`MAX_DISPLAYED_CHECKS`); database dan ekspor tetap lengkap.
+- **Cek Link Website:** semua pilihan contoh/preset dihapus. Cek Status Website dari detail monitor otomatis mengecek target monitor (`global?target=...`); dari Home/Notifikasi mulai kosong dan idle.
+- **Cek DNS:** 6 preset (Cloudflare, Google DNS, Quad9, AdGuard DNS, DNS0.EU, Mullvad DNS; Cloudflare+Google aktif default), panel "Kelola Resolver" (toggle preset, hapus custom), dan form resolver manual (nama, alamat opsional, endpoint DoH JSON `https://`) yang diuji lewat `DohClient.test` sebelum disimpan; maks. 6 aktif, min. 1, disimpan di `dnsResolversJson`.
+- **Keamanan Server:** `SecurityConfig.connectedProviders` hanya bertambah setelah uji koneksi nyata sukses (atau tarik data sukses) dan dihapus saat zone/token diubah; `SecurityLogic.canControl` menonaktifkan Under Attack, blokir AI, dan blokir negara sampai provider terhubung (mode demo dikecualikan).
+- **Notifikasi:** channel berversi HIGH (`monitor_down_v2`, `monitor_recovered_v2`, `monitor_ssl_v2`) dengan suara kustom `res/raw/upwatch_notify.wav`, getaran, dan heads-up; toggle "Tembus Jangan Ganggu" yang meminta izin `ACCESS_NOTIFICATION_POLICY` dan hanya berlaku pada mode Prioritas. Tombol hapus semua riwayat peringatan (konfirmasi dialog; hanya menghapus `AlertEvent`, bukan riwayat cek/insiden). "Tandai dibaca" hanya memunculkan toast singkat saat berhasil; pesan permanen "Semua notifikasi sudah dibaca" dihapus.
+- **Tema & Warna:** tata letak Stitch dengan pratinjau, pemilih HSV/hex kustom (`ColorPickerLogic`), hue slider, input hex, swatch tersimpan maks. 5, kartu warna status; 5 latar prosedural (`AppBackground`: Polos, Aurora, Kisi, Ombak, Titik) dan 5 ikon launcher (`LauncherIconManager` via 4 `activity-alias` + vektor adaptif); toggle "Kurangi efek visual".
+- **Navigasi & loading:** 4 tab (Home, Grup, Statistik, Pengaturan) dalam `HorizontalPager` dengan pill kaca mengambang (port minimal MaterialGlass, shader AGSL API 34+, fallback pill solid API 26-33), transisi fade+slide ~220 ms, skeleton shimmer per layar (`Skeleton.kt`) yang menjadi statis saat efek dikurangi; padding bawah tab 112 dp agar konten bisa digulir di bawah pill.
+- **Dokumentasi:** `THIRD_PARTY_NOTICES.md` (MaterialGlass MIT, tanpa LICENSE untuk UpWatch), README/PRD v2 bagian 21 diperbarui, versi `1.3.0` (versionCode 130).
+
+**Verifikasi:**
+- `compileDebugKotlin` OK; `testDebugUnitTest` **302 test, 41 kelas, 0 gagal** (naik dari 282/38; tambahan `ColorPickerLogicTest`, `AppearanceOptionsTest`, `DnsResolverLogicTest`, perluasan `IntervalOptionsTest`, `DueMonitorFilterTest`, `SecurityLogicTest`).
+- `lintDebug` **0 error, 15 warning** (sama dengan baseline; 0 warning baru).
+- `assembleDebug` (26.872.774 byte) dan `assembleRelease` R8 (3.642.422 byte) OK.
+
+**Belum terverifikasi / risiko:**
+- Tidak ada verifikasi perangkat/emulator untuk sesi ini: heads-up + suara kustom, toggle Tembus Jangan Ganggu (izin + mode Prioritas), pemilih ikon galeri, pergantian ikon launcher via `activity-alias`, pill kaca API 34+ (jalur AGSL belum dijalankan di perangkat), skeleton/animasi, dan Tema & Warna hasil tulis ulang hanya terverifikasi lewat kompilasi + unit test.
+- Uji koneksi provider Cloudflare nyata belum dijalankan (tidak ada kredensial); gating `connectedProviders` diverifikasi lewat unit test.
+- Release APK masih ditandatangani debug keystore (shortcut lama di `app/build.gradle.kts`).
+- WorkManager tetap minimum 15 menit; interval < 15 menit hanya berjalan saat aplikasi foreground (dijelaskan di UI, belum ada foreground service).
+- Emulator Tinydroid tidak dijalankan ulang; risiko regresi visual pada layar yang tidak diuji manual.

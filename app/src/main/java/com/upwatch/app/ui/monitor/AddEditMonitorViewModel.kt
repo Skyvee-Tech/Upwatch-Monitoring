@@ -396,6 +396,7 @@ class AddEditMonitorViewModel @Inject constructor(
             target = validation.normalizedTarget,
             httpMethod = if (state.type == MonitorType.HTTP) state.httpMethod else HttpMethod.GET,
             intervalMinutes = state.intervalMinutes,
+            intervalSeconds = state.intervalMinutes * 60,
             timeoutMs = timeout,
             expectedStatusMin = if (state.type == MonitorType.HTTP) statusMin else DEFAULT_STATUS_MIN,
             expectedStatusMax = if (state.type == MonitorType.HTTP) statusMax else DEFAULT_STATUS_MAX,

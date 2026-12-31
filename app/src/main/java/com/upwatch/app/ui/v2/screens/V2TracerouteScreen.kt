@@ -78,7 +78,7 @@ fun V2TracerouteScreen(
         else -> "${state.host} \u00b7 ${state.hops.size} Hop"
     }
 
-    Box(Modifier.fillMaxSize().background(c.background)) {
+    Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             BackTopBar(title = "Traceroute", onBack = onBack, subtitle = subtitle)
             Column(

@@ -76,4 +76,39 @@ class DueMonitorFilterTest {
         val result = dueMonitors(listOf(notDue, dueFirst, paused, dueSecond), now)
         assertEquals(listOf(2L, 4L), result.map { it.id })
     }
+
+    @Test
+    fun `seconds interval uses tolerance capped at interval for worker due`() {
+        // Interval di bawah 1 menit: toleransi dibatasi interval itu sendiri (ambang nol), sama seperti 1 menit.
+        val secondMonitor = monitor(id = 7L, lastCheckedAt = now - 1_000L).copy(intervalSeconds = 5)
+        assertTrue(isMonitorDue(secondMonitor, now))
+        assertTrue(isMonitorDue(secondMonitor.copy(lastCheckedAt = now), now))
+        // Interval 1 menit: toleransi terbatas 1 menit sehingga ambang nol (selalu due), sama seperti sebelumnya.
+        val minuteMonitor = monitor(id = 8L, lastCheckedAt = now).copy(intervalSeconds = 60)
+        assertTrue(isMonitorDue(minuteMonitor, now))
+        // Interval 2 menit: toleransi 1 menit, due tepat di ambang 60 detik.
+        val twoMinute = monitor(id = 10L, lastCheckedAt = now).copy(intervalSeconds = 120)
+        assertFalse(isMonitorDue(twoMinute, now + 59_000L))
+        assertTrue(isMonitorDue(twoMinute, now + 60_000L))
+        // Interval 15 menit ke atas tetap memakai toleransi 1 menit seperti sebelumnya.
+        val longMonitor = monitor(id = 9L).copy(intervalSeconds = 900)
+        assertTrue(isMonitorDue(longMonitor.copy(lastCheckedAt = now - 14 * 60_000L), now))
+    }
+
+    @Test
+    fun `foregroundDueMonitors only takes sub-15-minute intervals without tolerance`() {
+        val oneSecond = monitor(id = 1L, lastCheckedAt = now - 1_000L).copy(intervalSeconds = 1)
+        val almostDue = monitor(id = 2L, lastCheckedAt = now - 4_000L).copy(intervalSeconds = 5)
+        val due = monitor(id = 3L, lastCheckedAt = now - 5_000L).copy(intervalSeconds = 5)
+        val paused = monitor(id = 4L, lastCheckedAt = now - 10_000L, isActive = false).copy(intervalSeconds = 5)
+        val workerRange = monitor(id = 5L, lastCheckedAt = now - 20 * 60_000L).copy(intervalSeconds = 900)
+        val result = foregroundDueMonitors(
+            listOf(oneSecond, almostDue, due, paused, workerRange),
+            now,
+        )
+        assertEquals(listOf(1L, 3L), result.map { it.id })
+        // Belum pernah dicek dianggap due untuk ticker foreground.
+        val never = monitor(id = 6L, lastCheckedAt = null).copy(intervalSeconds = 10)
+        assertEquals(listOf(6L), foregroundDueMonitors(listOf(never), now).map { it.id })
+    }
 }

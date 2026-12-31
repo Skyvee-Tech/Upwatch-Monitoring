@@ -611,6 +611,7 @@ data class V2NotificationsUiState(
     val counts: Map<AlertTab, Int> = emptyMap(),
     val total: Int = 0,
     val channelsSummary: String = "",
+    val message: String? = null,
 )
 
 @HiltViewModel
@@ -660,6 +661,7 @@ class V2NotificationsViewModel @Inject constructor(
             counts = counts,
             total = alerts.size,
             channelsSummary = channelSummary(settings),
+            message = _uiState.value.message,
         )
     }
 
@@ -684,13 +686,15 @@ class V2NotificationsViewModel @Inject constructor(
     }
 
     fun markAllRead() {
+        if ((_uiState.value.counts[AlertTab.UNREAD] ?: 0) == 0) return
         viewModelScope.launch {
             try {
                 repository.markAllAlertsRead()
+                _uiState.value = _uiState.value.copy(message = "Semua notifikasi sudah dibaca")
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                Unit
+                _uiState.value = _uiState.value.copy(message = "Gagal menandai notifikasi")
             }
         }
     }
@@ -706,6 +710,24 @@ class V2NotificationsViewModel @Inject constructor(
                 Unit
             }
         }
+    }
+
+    /** Hapus semua riwayat notifikasi (setelah konfirmasi di layar). */
+    fun clearHistory() {
+        viewModelScope.launch {
+            try {
+                repository.clearAlertHistory()
+                _uiState.value = _uiState.value.copy(message = "Riwayat notifikasi dihapus")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.value = _uiState.value.copy(message = "Gagal menghapus riwayat notifikasi")
+            }
+        }
+    }
+
+    fun messageShown() {
+        _uiState.value = _uiState.value.copy(message = null)
     }
 }
 

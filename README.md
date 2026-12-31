@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/Skyvee-Tech/Upwatch-Monitoring/releases/latest">
-    <img src="docs/readme/badges.png" alt="Rilis v1.2.0 · Android 8.0+ · Kotlin 2.4 · Jetpack Compose · Local-first" height="36">
+    <img src="docs/readme/badges.png" alt="Rilis v1.3.0 · Android 8.0+ · Kotlin 2.4 · Jetpack Compose · Local-first" height="36">
   </a>
 </p>
 
@@ -33,41 +33,45 @@
 ## Fitur
 
 ### Pemantauan dari HP
-- **HTTP/HTTPS & TCP** — cek kode status, waktu respons, dan koneksi port langsung dari jaringanmu.
-- **Aturan cek yang fleksibel** — interval 1–1.440 menit, rentang status yang diharapkan, kata kunci di body, ambang lambat, batas gagal, metode `GET`/`HEAD`, serta cek & peringatan SSL.
+- **HTTP/HTTPS & TCP** - cek kode status, waktu respons, dan koneksi port langsung dari jaringanmu.
+- **Aturan cek yang fleksibel** - interval kustom mulai 1 detik (preset 1/5/15/30 menit, kustom detik/menit/jam hingga 24 jam), rentang status yang diharapkan, kata kunci di body, ambang lambat, batas gagal, metode `GET`/`HEAD`, serta cek & peringatan SSL. Interval di bawah 15 menit dicek oleh ticker foreground saat aplikasi terbuka.
+- **Ikon monitor kustom** - pilih ikon dari galeri/file manager untuk tiap monitor.
 - **Tiga template perangkat** — Website/API, Router/Jaringan, dan PC/Perangkat Rumah, masing-masing dengan halaman detail sendiri.
 - **Grup** — kelompokkan monitor ke grup Website, Jaringan, atau PC dengan ringkasan statistik sendiri.
 
 ### Ringkasan, grafik, dan riwayat
 - **Home** — ringkasan kesehatan, filter Semua / Bermasalah / Normal, kartu monitor dengan uptime dan bar harian, plus pintasan Cek Link Website.
-- **Detail monitor** — grafik waktu respons dengan ambang, uptime, rata-rata, min/maks, insiden, info SSL, dan riwayat pengecekan.
+- **Detail monitor** - grafik waktu respons dengan ambang, uptime, rata-rata, min/maks, insiden, info SSL, dan 15 riwayat pengecekan terbaru (riwayat lengkap tetap tersimpan di database dan ekspor).
 - **Statistik** — rentang 24 jam / 7 hari / 30 hari: uptime, jumlah insiden, downtime terlama, distribusi status, uptime per monitor, heatmap, 3 paling lambat, dan 3 paling sering down.
 
 ### Peringatan
-- **Notifikasi lokal** untuk kejadian DOWN dan pulih (Android 13+ meminta izin notifikasi).
+- **Notifikasi lokal** untuk kejadian DOWN, pulih, dan SSL dengan suara kustom, tampil sebagai heads-up popup (Android 13+ meminta izin notifikasi). Toggle **Tembus Jangan Ganggu** tersedia di Saluran Peringatan (butuh izin akses Jangan Ganggu).
+- **Riwayat notifikasi** - tandai semua dibaca (konfirmasi singkat lewat toast) atau hapus seluruh riwayat peringatan tanpa menghapus riwayat cek.
 - **Telegram Bot** dan **Webhook kustom** — aktifkan, isi konfigurasi, dan uji dari layar Saluran Peringatan.
 - **Token aman** — token Telegram dan header webhook disimpan terenkripsi di Android Keystore lewat `SecretStore`, tidak pernah ditulis plaintext.
 - **Anti-spam** — alert dikelompokkan dan dikirim oleh `AlertDispatcher` + `NotificationDecider`.
 
 ### Alat diagnostik
-- **Cek DNS** — query DoH ke Cloudflare (`1.1.1.1`) dan Google (`8.8.8.8`) untuk tipe `A`, `AAAA`, `CNAME`, `MX`, dan `TXT`, lengkap dengan status DNSSEC.
-- **Cek Status Website** — verdict "Down untuk semua orang?" dengan membandingkan perangkatmu dan 5 lokasi probe global via `host-check.net`.
+- **Cek DNS** - query DoH ke Cloudflare (`1.1.1.1`) dan Google (`8.8.8.8`) untuk tipe `A`, `AAAA`, `CNAME`, `MX`, dan `TXT`, lengkap dengan status DNSSEC. Resolver bawaan lain (Quad9, AdGuard, DNS0.EU, Mullvad) bisa diaktifkan, dan resolver manual bisa ditambahkan lewat URL endpoint DoH JSON yang diuji sebelum disimpan (maks. 6 resolver aktif).
+- **Cek Status Website** - verdict "Down untuk semua orang?" dengan membandingkan perangkatmu dan 5 lokasi probe global via `host-check.net`. Dibuka dari detail monitor langsung mengecek URL monitor tersebut; dari Home/Notifikasi dimulai kosong.
 - **Traceroute** — diagnostik jalur per-hop bila perangkat menyediakan biner `ping`; jika tidak, layar menampilkan pesan jujur tanpa pura-pura.
 
 ### Keamanan & trafik
-- **Integrasi Keamanan** — konfigurasi Cloudflare (zone + API token) dengan uji koneksi baca-saja nyata, aturan IP/allowlist, toggle mitigasi lokal, dan preferensi lintas layar.
-- **Keamanan Server, Analisis Trafik, Log Serangan** — kerangka layar lengkap dengan state kosong yang jujur. Dataset contoh hanya muncul lewat "Isi data demo" di build debug.
+- **Integrasi Keamanan** - konfigurasi Cloudflare (zone + API token) dengan uji koneksi baca-saja nyata, aturan IP/allowlist, toggle mitigasi lokal, dan preferensi lintas layar. Selama belum ada provider yang terhubung, aksi mitigasi (Under Attack, pemblokiran AI, dan pemblokiran negara) dinonaktifkan sampai provider ditambahkan dan diuji.
+- **Keamanan Server, Analisis Trafik, Log Serangan** - kerangka layar lengkap dengan state kosong yang jujur. Dataset contoh hanya muncul lewat "Isi data demo" di build debug.
 
 ### Tampilan
 - **Tiga mode tema** — Sistem, Terang, dan Gelap; plus **Hitam pekat (AMOLED)** untuk layar OLED.
 - **Warna dinamis** — ikuti warna wallpaper di Android 12+.
-- **8 aksen bawaan** — Merah, Cyan, Biru, Ungu, Hijau, Oranye, Pink, dan Monokrom; warna kustom bisa disimpan hingga 5.
-- **Penjaga kontras** — aksen otomatis disesuaikan bila kontrasnya kurang, dengan pengaturan warna status terpisah.
-- **Tipografi** — Inter untuk teks, JetBrains Mono untuk angka, URL, dan data teknis.
+- **8 aksen bawaan** - Merah, Cyan, Biru, Ungu, Hijau, Oranye, Pink, dan Monokrom; pemilih warna HSV/hex kustom dengan hue slider, input hex, dan maksimal 5 swatch tersimpan.
+- **Penjaga kontras** - aksen otomatis disesuaikan bila kontrasnya kurang, dengan pengaturan warna status terpisah.
+- **Latar belakang & ikon launcher** - 5 latar prosedural (Polos, Aurora, Kisi, Ombak, Titik) yang mengikuti tema, dan 5 pilihan ikon launcher (Default, Monokrom, Merah, Sian, Malam).
+- **Navigasi & animasi** - pill navigasi bawah bergaya kaca (MaterialGlass di Android 14+, fallback solid di bawahnya) yang bisa diketuk maupun digeser, transisi layar halus, dan skeleton loading; toggle "Kurangi efek visual" menonaktifkan animasi/shimmer.
+- **Tipografi** - Inter untuk teks, JetBrains Mono untuk angka, URL, dan data teknis.
 
 ### Data milikmu
 - **Ekspor** — cadangkan semua data ke **JSON** atau **CSV** lewat Storage Access Framework.
-- **Tanpa iklan & analitik** — hanya tiga izin: `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`.
+- **Tanpa iklan & analitik** - hanya empat izin: `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`, dan `ACCESS_NOTIFICATION_POLICY` (opsional, untuk Tembus Jangan Ganggu). Ikon launcher memakai `activity-alias`, tanpa izin tambahan.
 - **Pembaruan via GitHub Releases** — aplikasi memeriksa rilis terbaru di repo ini dan membuka tautan unduhan APK.
 
 > [!IMPORTANT]

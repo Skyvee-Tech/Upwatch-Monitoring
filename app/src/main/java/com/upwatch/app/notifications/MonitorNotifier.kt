@@ -6,8 +6,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
 import com.upwatch.app.MainActivity
 import com.upwatch.app.R
 import com.upwatch.app.core.util.formatClockTime
@@ -153,6 +155,8 @@ class MonitorNotifier @Inject constructor(
         NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentIntent(detailPendingIntent(monitor.id))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
 
     private fun detailPendingIntent(monitorId: Long): PendingIntent {
@@ -220,9 +224,11 @@ class MonitorNotifier @Inject constructor(
     }
 
     companion object {
-        const val CHANNEL_DOWN = "monitor_down"
-        const val CHANNEL_RECOVERED = "monitor_recovered"
-        const val CHANNEL_SSL = "monitor_ssl"
+        // ID berversi: Android mengunci importance/sound channel lama setelah dibuat.
+        const val CHANNEL_DOWN = "monitor_down_v2"
+        const val CHANNEL_RECOVERED = "monitor_recovered_v2"
+        const val CHANNEL_SSL = "monitor_ssl_v2"
+        private val LEGACY_CHANNELS = listOf("monitor_down", "monitor_recovered", "monitor_ssl")
         const val EXTRA_MONITOR_ID = "monitorId"
         private const val SSL_ID_OFFSET = 1_000_000
         private const val GROUP_KEY = "monitor_down_group"
@@ -234,36 +240,48 @@ class MonitorNotifier @Inject constructor(
         fun areNotificationsEnabled(context: Context): Boolean =
             NotificationManagerCompat.from(context).areNotificationsEnabled()
 
-        /** Channel dibuat sekali di `UpWatchApp.onCreate`; memanggil ulang aman (idempotent). */
-        fun createChannels(context: Context) {
-            val manager = context.getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(
-                NotificationChannel(
-                    CHANNEL_DOWN,
-                    context.getString(R.string.notification_channel_down_name),
-                    NotificationManager.IMPORTANCE_HIGH,
-                ).apply {
-                    description = context.getString(R.string.notification_channel_down_description)
-                },
+        /** Apakah user memberi izin "Akses Jangan Ganggu" ke UpWatch. */
+        fun hasDndPolicyAccess(context: Context): Boolean =
+            context.getSystemService(NotificationManager::class.java)?.isNotificationPolicyAccessGranted == true
+
+        /**
+         * Buat/perbarui tiga channel HIGH dengan suara kustom dan bypass DND opsional,
+         * lalu hapus channel lama supaya tidak muncul ganda di pengaturan sistem.
+         * Idempotent; dipanggil dari Application dan setelah toggle Jangan Ganggu berubah.
+         */
+        fun syncChannels(context: Context, bypassDnd: Boolean) {
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return
+            val sound = "android.resource://${context.packageName}/${R.raw.upwatch_notify}".toUri()
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            val allowBypass = bypassDnd && hasDndPolicyAccess(context)
+            fun channel(id: String, name: String, description: String) =
+                NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply {
+                    this.description = description
+                    setSound(sound, attrs)
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0L, 250L, 150L, 250L)
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                    setBypassDnd(allowBypass)
+                }
+            manager.createNotificationChannels(
+                listOf(
+                    channel(
+                        CHANNEL_DOWN,
+                        context.getString(R.string.notification_channel_down_name),
+                        context.getString(R.string.notification_channel_down_description),
+                    ),
+                    channel(
+                        CHANNEL_RECOVERED,
+                        context.getString(R.string.notification_channel_recovered_name),
+                        context.getString(R.string.notification_channel_recovered_description),
+                    ),
+                    channel(CHANNEL_SSL, "Peringatan SSL", "Sertifikat SSL hampir atau sudah kedaluwarsa"),
+                ),
             )
-            manager.createNotificationChannel(
-                NotificationChannel(
-                    CHANNEL_RECOVERED,
-                    context.getString(R.string.notification_channel_recovered_name),
-                    NotificationManager.IMPORTANCE_DEFAULT,
-                ).apply {
-                    description = context.getString(R.string.notification_channel_recovered_description)
-                },
-            )
-            manager.createNotificationChannel(
-                NotificationChannel(
-                    CHANNEL_SSL,
-                    "Peringatan SSL",
-                    NotificationManager.IMPORTANCE_DEFAULT,
-                ).apply {
-                    description = "Sertifikat SSL hampir atau sudah kedaluwarsa"
-                },
-            )
+            LEGACY_CHANNELS.forEach { manager.deleteNotificationChannel(it) }
         }
     }
 }

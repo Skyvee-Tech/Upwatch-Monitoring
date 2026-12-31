@@ -215,7 +215,7 @@ fun V2SettingsScreen(
         onDeleteDemo = { if (!state.isDemoBusy) viewModel.deleteDemoData() },
     )
 
-    Box(Modifier.fillMaxSize().background(c.background)) {
+    Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             RootTopBar(unreadCount = unreadCount, onAdd = onAdd, onNotifications = onNotifications)
             V2SettingsContent(
@@ -229,10 +229,10 @@ fun V2SettingsScreen(
 
     if (showInterval) {
         IntervalDefaultModal(
-            initial = settings.defaultIntervalMinutes,
+            initialSeconds = settings.defaultIntervalSeconds,
             onDismiss = { showInterval = false },
-            onSave = { minutes ->
-                viewModel.setDefaultIntervalMinutes(minutes)
+            onSave = { seconds ->
+                viewModel.setDefaultIntervalSeconds(seconds)
                 showInterval = false
             },
         )
@@ -310,7 +310,7 @@ internal fun V2SettingsContent(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
-            .padding(top = 8.dp, bottom = 24.dp),
+            .padding(top = 8.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
@@ -383,7 +383,7 @@ internal fun V2SettingsContent(
             SettingRow(
                 icon = Ic.Schedule,
                 title = "Interval Default",
-                subtitle = IntervalOptionsLogic.displayLabel(settings.defaultIntervalMinutes),
+                subtitle = IntervalOptionsLogic.displayLabelSeconds(settings.defaultIntervalSeconds),
                 onClick = callbacks.onIntervalClick,
             )
             V2Divider()

@@ -113,7 +113,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -270,6 +274,69 @@ fun monitorIcon(monitor: Monitor): ImageVector {
         else -> Ic.Language
     }
 }
+
+/** Tile ikon monitor: bitmap kustom dari galeri bila ada, fallback ke ikon vektor. */
+@Composable
+fun MonitorIconTile(
+    monitor: Monitor,
+    modifier: Modifier = Modifier,
+    icon: ImageVector = monitorIcon(monitor),
+    tint: Color? = null,
+    background: Color? = null,
+    border: Color? = null,
+    size: Dp = 44.dp,
+    iconSize: Dp = 20.dp,
+    radius: Dp = 12.dp,
+) {
+    val c = MaterialTheme.upWatchColors
+    val bitmap = rememberMonitorIcon(monitor.customIconPath)
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(radius))
+            .background(background ?: c.surfaceContainerHigh)
+            .border(1.dp, border ?: c.outline, RoundedCornerShape(radius)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+        } else {
+            Icon(icon, contentDescription = null, tint = tint ?: c.onSurfaceMuted, modifier = Modifier.size(iconSize))
+        }
+    }
+}
+
+/** Gambar ikon monitor (bitmap kustom atau ikon vektor) untuk dipakai di dalam container sendiri. */
+@Composable
+fun MonitorIconImage(
+    monitor: Monitor,
+    modifier: Modifier = Modifier,
+    tint: Color? = null,
+) {
+    val c = MaterialTheme.upWatchColors
+    val bitmap = rememberMonitorIcon(monitor.customIconPath)
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = modifier,
+        )
+    } else {
+        Icon(monitorIcon(monitor), contentDescription = null, tint = tint ?: c.onSurfaceMuted, modifier = modifier)
+    }
+}
+
+@Composable
+private fun rememberMonitorIcon(path: String?): androidx.compose.ui.graphics.ImageBitmap? =
+    remember(path) {
+        path?.let { runCatching { BitmapFactory.decodeFile(it)?.asImageBitmap() }.getOrNull() }
+    }
 
 /** Ikon dari nama monitor saja (untuk feed alert yang tidak selalu punya monitor hidup). */
 fun monitorIconForName(name: String): ImageVector {

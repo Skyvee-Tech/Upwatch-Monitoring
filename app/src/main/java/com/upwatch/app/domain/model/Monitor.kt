@@ -11,6 +11,8 @@ data class Monitor(
     val target: String,
     val httpMethod: HttpMethod = HttpMethod.GET,
     val intervalMinutes: Int = 15,
+    // Satuan interval kanonik (1..86400 detik); intervalMinutes dipertahankan untuk ekspor & data lama.
+    val intervalSeconds: Int = intervalMinutes * 60,
     val timeoutMs: Int = 10_000,
     val expectedStatusMin: Int = 200,
     val expectedStatusMax: Int = 399,
@@ -35,6 +37,8 @@ data class Monitor(
     val sslIssuer: String? = null,
     val sslCheckedAt: Long? = null,
     val sslProtocol: String? = null,
+    // Ikon kustom dari galeri (path file di filesDir/monitor_icons); null = ikon vektor bawaan.
+    val customIconPath: String? = null,
 ) {
     val isHttps: Boolean
         get() = type == MonitorType.HTTP && target.startsWith("https://", ignoreCase = true)
