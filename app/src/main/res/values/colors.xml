@@ -1,0 +1,5 @@
+<resources>
+    <!-- Warna window sebelum Compose tampil; disamakan dengan background dark v2 PRD 10.2. -->
+    <color name="upwatch_background">#0B0B0C</color>
+    <color name="ic_launcher_background">#0B0B0C</color>
+</resources>

@@ -1,0 +1,399 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">UpWatch</string>
+
+    <!-- Bottom bar -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_stats">Statistik</string>
+    <string name="nav_settings">Pengaturan</string>
+
+    <!-- Umum -->
+    <string name="value_empty">—</string>
+    <string name="value_no_data_cd">Belum ada data</string>
+    <string name="unit_ms">ms</string>
+    <string name="relative_just_now">baru saja</string>
+    <!-- Bahasa Indonesia nggak punya bentuk jamak, jadi tetap string biasa (bukan plurals). -->
+    <string name="relative_seconds_ago" tools:ignore="PluralsCandidate">%1$d detik lalu</string>
+    <string name="relative_minutes_ago" tools:ignore="PluralsCandidate">%1$d menit lalu</string>
+    <string name="relative_hours_ago" tools:ignore="PluralsCandidate">%1$d jam lalu</string>
+    <string name="relative_days_ago" tools:ignore="PluralsCandidate">%1$d hari lalu</string>
+
+    <!-- Status tampilan -->
+    <string name="status_up">Up</string>
+    <string name="status_down">Down</string>
+    <string name="status_degraded">Lambat</string>
+    <string name="status_paused">Dijeda</string>
+    <string name="status_unknown">Belum dicek</string>
+
+    <!-- Dashboard: top bar -->
+    <string name="dashboard_live">LIVE</string>
+    <string name="dashboard_refresh_cd">Segarkan semua monitor</string>
+    <string name="dashboard_loading_cd">Memuat dashboard</string>
+    <string name="dashboard_add_monitor">Tambah monitor</string>
+
+    <!-- Banner status global -->
+    <string name="banner_all_normal">Semua sistem normal</string>
+    <string name="banner_services_down" tools:ignore="PluralsCandidate">%1$d layanan bermasalah</string>
+    <string name="banner_services_attention" tools:ignore="PluralsCandidate">%1$d layanan perlu perhatian</string>
+    <string name="banner_last_checked">Terakhir dicek %1$s</string>
+    <string name="banner_never_checked">Belum ada pengecekan</string>
+
+    <!-- Ringkasan angka -->
+    <string name="summary_total">Total</string>
+    <string name="summary_up">Up</string>
+    <string name="summary_down">Down</string>
+    <string name="summary_avg_response">Rata-rata respons</string>
+
+    <!-- Filter chip -->
+    <string name="filter_all">Semua</string>
+    <string name="filter_down">Down</string>
+    <string name="filter_slow">Lambat</string>
+    <string name="filter_up">Up</string>
+    <string name="filter_paused">Dijeda</string>
+    <string name="filter_empty">Tidak ada monitor di filter ini.</string>
+    <string name="filter_reset">Tampilkan semua</string>
+
+    <!-- Kartu monitor -->
+    <string name="monitor_response_label">Respons terakhir</string>
+    <string name="monitor_uptime_label">Uptime 24 jam</string>
+    <string name="monitor_unencrypted">Tidak terenkripsi</string>
+    <string name="monitor_checked">Dicek %1$s</string>
+    <string name="monitor_never_checked">Belum dicek</string>
+
+    <!-- Sparkline -->
+    <string name="sparkline_cd" tools:ignore="PluralsCandidate">Grafik %1$d pengecekan terakhir: %2$d berhasil, %3$d gagal, respons terakhir %4$s</string>
+    <string name="sparkline_cd_uptime" tools:ignore="PluralsCandidate">Uptime %1$s. Grafik %2$d pengecekan terakhir: %3$d berhasil, %4$d gagal, respons terakhir %5$s</string>
+    <string name="sparkline_cd_empty">Belum ada data pengecekan untuk grafik</string>
+    <string name="sparkline_last_response_none">tidak tercatat</string>
+
+    <!-- Empty state -->
+    <string name="empty_title">Belum ada monitor</string>
+    <string name="empty_body">Tambahkan layanan yang mau dipantau. UpWatch bakal ngecek rutin dan ngabarin kalau ada yang bermasalah.</string>
+    <string name="empty_cta">Tambah monitor pertama</string>
+
+    <!-- Error state -->
+    <string name="error_title">Gagal memuat data</string>
+    <string name="error_body_fallback">Terjadi kesalahan. Coba lagi ya.</string>
+    <string name="error_retry">Coba lagi</string>
+
+    <!-- Swipe, konfirmasi hapus, snackbar undo -->
+    <string name="swipe_pause">Jeda</string>
+    <string name="swipe_resume">Lanjutkan</string>
+    <string name="swipe_delete">Hapus</string>
+    <string name="delete_dialog_title">Hapus monitor?</string>
+    <string name="delete_dialog_body">Monitor \"%1$s\" bakal dihapus beserta seluruh riwayat pengecekannya.</string>
+    <string name="delete_dialog_confirm">Hapus</string>
+    <string name="delete_dialog_cancel">Batal</string>
+    <string name="snackbar_deleted">\"%1$s\" dihapus</string>
+    <string name="snackbar_undo">Urungkan</string>
+
+    <!-- Tambah/Ubah monitor: kerangka -->
+    <string name="addedit_title_new">Tambah monitor</string>
+    <string name="addedit_title_edit">Ubah monitor</string>
+    <string name="addedit_back_cd">Kembali</string>
+    <string name="addedit_section_type">Jenis monitor</string>
+    <string name="addedit_type_http">HTTP</string>
+    <string name="addedit_type_tcp">TCP</string>
+    <string name="addedit_name_label">Nama</string>
+    <string name="addedit_name_placeholder">Mis. Website utama</string>
+    <string name="addedit_target_label">Target</string>
+    <string name="addedit_target_placeholder_http">contoh.id</string>
+    <string name="addedit_target_placeholder_tcp">db.contoh.id:5432</string>
+    <string name="addedit_target_helper_http">Tanpa http:// otomatis pakai https://</string>
+    <string name="addedit_target_helper_tcp">Format host:port, mis. db.contoh.id:5432</string>
+    <string name="addedit_interval_label">Cek setiap</string>
+    <string name="addedit_interval_value" tools:ignore="PluralsCandidate">%1$d mnt</string>
+    <string name="addedit_advanced_title">Lanjutan</string>
+    <string name="addedit_advanced_expand_cd">Buka pengaturan lanjutan</string>
+    <string name="addedit_advanced_collapse_cd">Tutup pengaturan lanjutan</string>
+    <string name="addedit_loading_cd">Memuat form monitor</string>
+
+    <!-- Tambah/Ubah monitor: pengaturan lanjutan -->
+    <string name="addedit_method_label">Method</string>
+    <string name="addedit_method_get">GET</string>
+    <string name="addedit_method_head">HEAD</string>
+    <string name="addedit_timeout_label">Timeout (ms)</string>
+    <string name="addedit_timeout_placeholder">10000</string>
+    <string name="addedit_timeout_helper">1.000–60.000 ms</string>
+    <string name="addedit_status_label">Rentang status OK</string>
+    <string name="addedit_status_helper">Kode HTTP 100–599, minimal ≤ maksimal</string>
+    <string name="addedit_status_min_label">Min</string>
+    <string name="addedit_status_min_placeholder">200</string>
+    <string name="addedit_status_max_label">Maks</string>
+    <string name="addedit_status_max_placeholder">399</string>
+    <string name="addedit_keyword_label">Keyword di respons</string>
+    <string name="addedit_keyword_placeholder">Opsional</string>
+    <string name="addedit_keyword_helper">Gagal kalau teks ini nggak ditemukan (maks. 1 MB)</string>
+    <string name="addedit_slow_label">Batas lambat (ms)</string>
+    <string name="addedit_slow_placeholder">2000</string>
+    <string name="addedit_slow_helper">Di atas nilai ini status jadi Lambat</string>
+    <string name="addedit_failure_label">Ambang gagal</string>
+    <string name="addedit_failure_helper">Gagal berturut-turut sebelum status Down</string>
+    <string name="addedit_failure_value">%1$d×</string>
+    <string name="addedit_ignore_ssl_title">Abaikan error SSL</string>
+    <string name="addedit_ignore_ssl_warning">Cuma buat server internal. Koneksi jadi nggak aman.</string>
+
+    <!-- Tambah/Ubah monitor: tes & simpan -->
+    <string name="addedit_test_now">Tes sekarang</string>
+    <string name="addedit_testing">Menguji…</string>
+    <string name="addedit_test_result_title">Hasil tes</string>
+    <string name="addedit_test_success">Terhubung</string>
+    <string name="addedit_test_failed">Gagal</string>
+    <string name="addedit_test_status_code">HTTP %1$d</string>
+    <string name="addedit_test_error">Tes nggak bisa dijalankan. Coba lagi.</string>
+    <string name="addedit_error_timeout">Server nggak merespons dalam %1$d ms.</string>
+    <string name="addedit_error_dns">Domain nggak ketemu. Cek ejaan alamatnya.</string>
+    <string name="addedit_error_connection">Nggak bisa terhubung ke server.</string>
+    <string name="addedit_error_ssl">Sertifikat SSL bermasalah.</string>
+    <string name="addedit_error_http_status">Status HTTP di luar rentang yang diharapkan.</string>
+    <string name="addedit_error_keyword">Keyword nggak ditemukan di respons.</string>
+    <string name="addedit_error_unknown">Terjadi kesalahan saat mengecek.</string>
+    <string name="addedit_save_new">Simpan monitor</string>
+    <string name="addedit_save_edit">Simpan</string>
+    <string name="addedit_saving">Menyimpan…</string>
+    <string name="addedit_save_error">Gagal menyimpan. Coba lagi.</string>
+
+    <!-- Tambah/Ubah monitor: validasi & peringatan -->
+    <string name="addedit_error_name_required">Nama wajib diisi.</string>
+    <string name="addedit_error_target_required">Target wajib diisi.</string>
+    <string name="addedit_error_unsupported_scheme">Cuma http:// atau https:// yang didukung.</string>
+    <string name="addedit_error_invalid_http">Alamat nggak valid. Contoh: contoh.id atau https://contoh.id/path</string>
+    <string name="addedit_error_invalid_tcp">Format TCP harus host:port. Contoh: db.contoh.id:5432</string>
+    <string name="addedit_error_invalid_tcp_port">Port harus angka 1–65535.</string>
+    <string name="addedit_error_invalid_timeout">Timeout harus 1.000–60.000 ms.</string>
+    <string name="addedit_error_invalid_status">Rentang status harus 100–599 dan minimal ≤ maksimal.</string>
+    <string name="addedit_error_invalid_slow">Batas lambat harus 100–60.000 ms.</string>
+    <string name="addedit_warning_duplicate">Target ini sudah dipantau monitor lain.</string>
+    <string name="addedit_warning_limit">Batas 50 monitor tercapai. Hapus salah satu dulu.</string>
+
+    <!-- Tambah/Ubah monitor: gagal muat -->
+    <string name="addedit_load_failed_title">Monitor nggak ditemukan</string>
+    <string name="addedit_load_failed_body">Monitor ini mungkin sudah dihapus.</string>
+
+    <!-- Detail monitor -->
+    <string name="detail_back_cd">Kembali</string>
+    <string name="detail_back_to_list">Kembali ke Dashboard</string>
+    <string name="detail_menu_cd">Menu monitor</string>
+    <string name="detail_menu_edit">Ubah</string>
+    <string name="detail_check_now">Cek sekarang</string>
+    <string name="detail_checking">Mengecek…</string>
+    <string name="detail_offline_skipped">Kamu sedang offline. Cek manual dilewati.</string>
+    <string name="detail_loading_cd">Memuat detail monitor</string>
+
+    <!-- Detail monitor: rentang waktu -->
+    <string name="range_hours_1">1J</string>
+    <string name="range_hours_24">24J</string>
+    <string name="range_days_7">7H</string>
+    <string name="range_days_30">30H</string>
+    <string name="range_description_hours_1">1 jam</string>
+    <string name="range_description_hours_24">24 jam</string>
+    <string name="range_description_days_7">7 hari</string>
+    <string name="range_description_days_30">30 hari</string>
+
+    <!-- Detail monitor: grafik respons -->
+    <string name="detail_chart_title">Grafik respons</string>
+    <string name="detail_chart_legend_response">Respons</string>
+    <string name="detail_chart_legend_slow">Batas lambat %1$s</string>
+    <string name="detail_chart_legend_failure">Gagal</string>
+    <string name="detail_chart_empty">Belum ada data di rentang ini.</string>
+    <string name="detail_tooltip">%1$s · %2$s</string>
+    <string name="detail_chart_cd" tools:ignore="PluralsCandidate">Grafik respons %1$s: rata-rata %2$s, puncak %3$s, batas lambat %4$s, %5$d kegagalan</string>
+    <string name="detail_chart_cd_empty">Grafik respons %1$s: belum ada data</string>
+
+    <!-- Detail monitor: uptime bar -->
+    <string name="detail_uptime_title">Riwayat uptime</string>
+    <string name="detail_uptime_nodata">Tanpa data</string>
+    <string name="detail_uptime_cd" tools:ignore="PluralsCandidate">Uptime %1$s dalam %2$s, %3$d insiden tercatat</string>
+    <string name="detail_uptime_cd_empty" tools:ignore="PluralsCandidate">Belum ada data uptime dalam %1$s, %2$d insiden tercatat</string>
+    <string name="detail_uptime_tooltip">%1$s–%2$s · %3$s</string>
+
+    <!-- Detail monitor: statistik -->
+    <string name="detail_stat_uptime">Uptime</string>
+    <string name="detail_stat_avg">Rata-rata</string>
+    <string name="detail_stat_min">Min</string>
+    <string name="detail_stat_max">Max</string>
+    <string name="detail_stat_p95">P95</string>
+
+    <!-- Detail monitor: insiden -->
+    <string name="detail_incidents_title">Insiden</string>
+    <string name="detail_incidents_empty">Belum ada insiden tercatat.</string>
+    <string name="detail_incidents_count" tools:ignore="PluralsCandidate">%1$d insiden</string>
+    <string name="detail_incident_ongoing">Berlangsung</string>
+    <string name="detail_incident_started">Mulai %1$s</string>
+    <string name="detail_incident_ended">Selesai %1$s</string>
+    <string name="detail_incident_ongoing_end">Masih berlangsung</string>
+    <string name="detail_duration_days" tools:ignore="PluralsCandidate">%1$d hari</string>
+    <string name="detail_duration_hours" tools:ignore="PluralsCandidate">%1$d jam</string>
+    <string name="detail_duration_minutes" tools:ignore="PluralsCandidate">%1$d mnt</string>
+    <string name="detail_duration_seconds" tools:ignore="PluralsCandidate">%1$d dtk</string>
+
+    <!-- Detail monitor: riwayat check -->
+    <string name="detail_history_title">Riwayat check</string>
+    <string name="detail_history_empty">Belum ada riwayat check.</string>
+    <string name="detail_check_code">HTTP %1$d</string>
+    <string name="detail_check_ok">Berhasil</string>
+    <string name="detail_check_slow">Lambat</string>
+
+    <!-- Penyebab kegagalan (singkat) -->
+    <string name="reason_timeout">Timeout</string>
+    <string name="reason_dns">DNS</string>
+    <string name="reason_connection">Koneksi</string>
+    <string name="reason_ssl">SSL</string>
+    <string name="reason_http_status">Status HTTP</string>
+    <string name="reason_keyword">Keyword</string>
+    <string name="reason_unknown">Tidak diketahui</string>
+
+    <!-- Statistik (Fase 8) -->
+    <string name="stats_title">Statistik</string>
+    <string name="stats_subtitle">Ringkasan performa semua monitor</string>
+    <string name="stats_loading_cd">Memuat statistik</string>
+    <string name="stats_summary_uptime">Uptime keseluruhan</string>
+    <string name="stats_summary_incidents">Total insiden</string>
+    <string name="stats_summary_avg_response">Rata-rata respons</string>
+    <string name="stats_summary_downtime">Downtime terlama</string>
+
+    <!-- Statistik: donut distribusi status -->
+    <string name="stats_donut_title">Distribusi status</string>
+    <string name="stats_donut_subtitle">Status monitor saat ini</string>
+    <string name="stats_monitor_unit">monitor</string>
+    <string name="stats_donut_cd" tools:ignore="PluralsCandidate">Distribusi status %1$d monitor: %2$s</string>
+    <string name="stats_donut_cd_empty" tools:ignore="PluralsCandidate">Distribusi status %1$d monitor: belum ada data status</string>
+
+    <!-- Statistik: bar uptime -->
+    <string name="stats_uptime_bar_title">Uptime per monitor</string>
+    <string name="stats_uptime_bar_cd" tools:ignore="PluralsCandidate">Uptime %1$d monitor dalam %2$s: terendah %3$s %4$s, tertinggi %5$s %6$s</string>
+    <string name="stats_uptime_bar_cd_empty">Uptime per monitor dalam %1$s: belum ada data pengecekan</string>
+
+    <!-- Statistik: line multi-seri -->
+    <string name="stats_multi_line_title">Respons per monitor</string>
+    <string name="stats_multi_line_subtitle">Rata-rata respons per bucket waktu</string>
+    <string name="stats_multi_line_cd" tools:ignore="PluralsCandidate">Grafik respons %1$s untuk %2$d monitor: paling lambat %3$s rata-rata %4$s, paling cepat %5$s rata-rata %6$s</string>
+    <string name="stats_multi_line_cd_single">Grafik respons %1$s untuk %2$s, rata-rata %3$s</string>
+    <string name="stats_multi_line_cd_empty">Grafik respons %1$s: belum ada data</string>
+    <string name="stats_multi_line_all_hidden">Pilih minimal satu monitor untuk ditampilkan.</string>
+
+    <!-- Statistik: heatmap kegagalan -->
+    <string name="stats_heatmap_title">Heatmap kegagalan</string>
+    <string name="stats_heatmap_subtitle">Jumlah check gagal per hari dan jam (semua monitor)</string>
+    <string name="stats_heatmap_less">Sedikit</string>
+    <string name="stats_heatmap_more">Banyak</string>
+    <string name="stats_heatmap_empty">Belum ada check gagal dalam 30 hari.</string>
+    <string name="stats_heatmap_summary" tools:ignore="PluralsCandidate">Total %1$d check gagal · puncak %2$s %3$s (%4$d×)</string>
+    <string name="stats_heatmap_tooltip" tools:ignore="PluralsCandidate">%1$s %2$s · %3$d check gagal</string>
+    <string name="stats_heatmap_tooltip_empty">%1$s %2$s · tidak ada check gagal</string>
+    <string name="stats_heatmap_cd" tools:ignore="PluralsCandidate">Heatmap kegagalan 7 hari × 24 jam selama 30 hari: %1$d check gagal, puncak %2$s %3$s (%4$d×)</string>
+    <string name="stats_heatmap_cd_empty">Heatmap kegagalan 7 hari × 24 jam selama 30 hari: belum ada check gagal</string>
+    <string name="stats_heatmap_hour_label">%1$02d.00</string>
+    <string-array name="stats_heatmap_days">
+        <item>Sen</item>
+        <item>Sel</item>
+        <item>Rab</item>
+        <item>Kam</item>
+        <item>Jum</item>
+        <item>Sab</item>
+        <item>Min</item>
+    </string-array>
+    <string-array name="stats_heatmap_hours">
+        <item>00</item>
+        <item>06</item>
+        <item>12</item>
+        <item>18</item>
+    </string-array>
+    <string name="stats_multi_line_series_value">%1$s: %2$s</string>
+
+    <!-- Statistik: ranking -->
+    <string name="stats_ranking_title">Peringkat</string>
+    <string name="stats_ranking_slowest">3 paling lambat</string>
+    <string name="stats_ranking_most_down">3 paling sering down</string>
+    <string name="stats_ranking_empty">Belum ada data di rentang ini.</string>
+
+    <!-- Notifikasi (Fase 9) -->
+    <string name="notification_channel_down_name">Monitor down</string>
+    <string name="notification_channel_down_description">Pemberitahuan saat layanan terdeteksi down.</string>
+    <string name="notification_channel_recovered_name">Monitor pulih</string>
+    <string name="notification_channel_recovered_description">Pemberitahuan saat layanan kembali normal.</string>
+    <string name="notification_down_title">%1$s sedang down</string>
+    <string name="notification_down_body">Penyebab: %1$s • sejak %2$s</string>
+    <string name="notification_recovered_title">%1$s sudah pulih</string>
+    <string name="notification_recovered_body">Sempat down selama %1$s</string>
+    <string name="notification_slow_title">%1$s lambat</string>
+    <string name="notification_slow_body">Respons %1$s, di atas batas %2$s.</string>
+    <string name="notification_down_summary_title" tools:ignore="PluralsCandidate">%1$d layanan sedang down</string>
+    <string name="notification_down_summary_body">Ketuk untuk melihat detail.</string>
+    <string name="notification_duration_days_hours" tools:ignore="PluralsCandidate">%1$d hari %2$d jam</string>
+    <string name="notification_duration_hours_minutes" tools:ignore="PluralsCandidate">%1$d jam %2$d mnt</string>
+    <string name="notification_duration_minutes" tools:ignore="PluralsCandidate">%1$d mnt</string>
+    <string name="notification_duration_seconds" tools:ignore="PluralsCandidate">%1$d dtk</string>
+
+    <!-- Izin notifikasi (Android 13+) -->
+    <string name="notification_permission_title">Aktifkan notifikasi?</string>
+    <string name="notification_permission_body">Biar kamu tahu langsung kalau ada yang down.</string>
+    <string name="notification_permission_confirm">Izinkan</string>
+    <string name="notification_permission_later">Nanti</string>
+    <string name="notification_banner">Notifikasi mati. Kamu nggak akan dapat kabar saat monitor down.</string>
+    <string name="notification_banner_action">Aktifkan</string>
+
+    <!-- Pengaturan (Fase 10, PRD §10.4-E) -->
+    <string name="settings_subtitle">Atur cara UpWatch memantau.</string>
+
+    <!-- Pengaturan: Tampilan -->
+    <string name="settings_section_appearance">Tampilan</string>
+    <string name="settings_theme_label">Tema</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_theme_dark">Gelap</string>
+    <string name="settings_theme_light">Terang</string>
+    <string name="settings_theme_helper">Sistem ikut pengaturan gelap/terang HP.</string>
+
+    <!-- Pengaturan: Pengecekan -->
+    <string name="settings_section_checking">Pengecekan</string>
+    <string name="settings_default_interval_label">Interval default</string>
+    <string name="settings_default_interval_helper">Dipakai untuk monitor baru. Monitor yang sudah ada nggak berubah.</string>
+    <string name="settings_interval_minutes" tools:ignore="PluralsCandidate">%1$d mnt</string>
+    <string name="settings_live_mode_title">Live mode</string>
+    <string name="settings_live_mode_body">Cek semua monitor aktif selama app terbuka. Otomatis berhenti saat app masuk background.</string>
+    <string name="settings_live_interval_label">Interval live mode</string>
+    <string name="settings_live_interval_seconds" tools:ignore="PluralsCandidate">%1$d dtk</string>
+    <string name="settings_battery_title">Biar cek tetap jalan</string>
+    <string name="settings_battery_body">Cek background jalan minimal tiap 15 menit. Doze dan penghemat baterai (Xiaomi, Oppo, Vivo, Samsung) bisa menunda atau menghentikannya. Kecualikan UpWatch dari optimasi baterai.</string>
+    <string name="settings_battery_button">Buka pengaturan baterai</string>
+
+    <!-- Pengaturan: Notifikasi -->
+    <string name="settings_section_notifications">Notifikasi</string>
+    <string name="settings_notify_down_title">Monitor down</string>
+    <string name="settings_notify_down_body">Kabari saat layanan masuk status down.</string>
+    <string name="settings_notify_recovery_title">Pulih</string>
+    <string name="settings_notify_recovery_body">Kabari saat layanan yang down kembali normal.</string>
+    <string name="settings_notify_slow_title">Lambat</string>
+    <string name="settings_notify_slow_body">Kabari saat respons melewati batas lambat.</string>
+    <string name="settings_permission_allowed">Izin notifikasi aktif</string>
+    <string name="settings_permission_denied">Izin notifikasi mati — pengingat di atas nggak bakal terkirim.</string>
+    <string name="settings_permission_open">Buka pengaturan notifikasi</string>
+
+    <!-- Pengaturan: Data -->
+    <string name="settings_section_data">Data</string>
+    <string name="settings_retention_label">Simpan riwayat</string>
+    <string name="settings_retention_days" tools:ignore="PluralsCandidate">%1$d hari</string>
+    <string name="settings_retention_helper">Riwayat pengecekan dan insiden yang sudah selesai lebih tua dari ini dihapus otomatis sekali sehari.</string>
+    <string name="settings_clear_history_body">Hapus semua riwayat pengecekan dan insiden. Monitor tetap tersimpan dan statusnya kembali belum dicek.</string>
+    <string name="settings_clear_history_button">Hapus semua riwayat</string>
+    <string name="settings_clear_history_clearing">Menghapus…</string>
+    <string name="settings_clear_history_dialog_title">Hapus semua riwayat?</string>
+    <string name="settings_clear_history_dialog_body">Semua riwayat pengecekan dan insiden bakal dihapus permanen. Monitor yang sudah kamu buat tetap ada.</string>
+    <string name="settings_clear_history_confirm">Hapus semua</string>
+
+    <!-- Pengaturan: Debug (hanya BuildConfig.DEBUG) -->
+    <string name="settings_section_debug">Debug</string>
+    <string name="settings_debug_body">Khusus build debug. Isi 7 monitor palsu dengan riwayat 30 hari buat lihat grafik tanpa nunggu berhari-hari.</string>
+    <string name="settings_debug_seed">Isi data demo</string>
+    <string name="settings_debug_delete">Hapus data demo</string>
+
+    <!-- Pengaturan: Tentang -->
+    <string name="settings_section_about">Tentang</string>
+    <string name="settings_about_version">Versi %1$s</string>
+    <string name="settings_about_body">UpWatch ngecek layanan HTTP dan TCP dari HP ini secara berkala, menyimpan riwayat di perangkat, dan ngabarin kalau ada yang down, lambat, atau pulih. Nggak ada akun, analytics, atau server perantara.</string>
+
+    <!-- Pengaturan: pesan snackbar -->
+    <string name="settings_message_error">Terjadi kesalahan. Coba lagi.</string>
+    <string name="settings_message_history_cleared">Semua riwayat sudah dihapus.</string>
+    <string name="settings_message_demo_seeded" tools:ignore="PluralsCandidate">%1$d monitor demo ditambahkan.</string>
+    <string name="settings_message_demo_deleted" tools:ignore="PluralsCandidate">%1$d monitor demo dihapus.</string>
+</resources>
