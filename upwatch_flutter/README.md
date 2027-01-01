@@ -1,33 +1,46 @@
 # UpWatch Flutter — shell Liquid Glass
 
-Slice eksperimen UpWatch versi Flutter: shell 4 halaman (Home, Grup, Statistik, Tema) dengan
-Liquid Glass yang bisa dikustomisasi penuh dan diterapkan ke seluruh permukaan kaca shell.
-App native Kotlin/Compose (v1.4.0) tidak disentuh dan tetap jadi rilis utama.
-Application ID `com.skyvee.upwatch_flutter`, jadi bisa terpasang berdampingan dengan app native.
+Slice eksperimen UpWatch versi Flutter: shell 4 halaman (Home, Grup, Statistik, Tema) yang
+mengikuti desain Stitch UpWatch mode gelap, dengan Liquid Glass yang bisa dikustomisasi penuh
+dan cakupannya bisa diatur. App native Kotlin/Compose (v1.4.0) tidak disentuh dan tetap jadi
+rilis utama. Application ID `com.skyvee.upwatch_flutter`, jadi bisa terpasang berdampingan
+dengan app native.
 
 ## Isi slice
 
-- Shell dengan latar Taman (aset prosedural), Aurora, atau Polos; scrim tipis supaya teks terbaca.
-- Empat halaman contoh (data dummy, fitur monitor belum diport): Home, Grup, Statistik, Tema.
-- Dock kaca mengambang di bawah:
+- Tampilan mengikuti layar Stitch `docs/design` (dark): token warna gelap, Inter + JetBrains
+  Mono, top bar wordmark UpWatch, kartu datar ber-hairline, chip filter, kartu monitor, kartu
+  grup, chart/heatmap statistik, dan halaman Tema & Warna bergaya Stitch.
+- Latar default **Polos** (`#0B0B0C`) agar sama dengan Stitch; Taman (prosedural) dan Aurora
+  tetap bisa dipilih di Tema. Scrim hanya muncul di atas latar foto.
+- Empat halaman contoh (data dummy Stitch, fitur monitor belum diport): Home, Grup, Statistik,
+  Tema.
+- Dock kaca selebar layar di tepi bawah (gaya bottom nav Stitch, ikon + label, aktif merah):
   - **ketuk** item untuk pindah halaman,
   - **geser** di atas dock untuk berpindah item mengikuti jari,
   - konten halaman juga bisa di-*swipe* kiri/kanan (PageView).
-- Kaca diterapkan ke seluruh shell: kartu di tiap halaman, tombol kaca (Reset, aksi Home),
-  pill "Cek Link Website" yang menimpa tepi atas dock di Home, dan dock itu sendiri.
-  Tiap lapisan (`GlassLayer`) maksimal 4 bentuk kaca sesuai batas `oc_liquid_glass`.
+- Cakupan efek kaca di tab Tema (default **Navbar saja** agar kartu tetap datar seperti Stitch):
+  **Seluruh aplikasi**, **Navbar saja** (dock), **Kartu saja** (kartu ringkasan/kaca di tiap
+  halaman: 4 kartu stat Home, 3 kartu grup, 4 kartu stat Statistik, kartu pratinjau Tema), atau
+  **Tanpa kaca** (semua padat). Permukaan yang dikecualikan tampil sebagai kartu gelap solid
+  ber-hairline. Tiap lapisan (`GlassLayer`) maksimal 4 bentuk kaca sesuai batas `oc_liquid_glass`.
 - Kustomisasi penuh di tab Tema: refraksi, blur, specular, blend, tint + opasitas, light band
   (warna/kekuatan/lebar/offset), jarak falloff, eksponen distorsi, ketajaman/lebar/sudut specular.
-  Perubahan langsung dipakai semua kaca di shell, tombol Reset ke bawaan, simpan otomatis ke
-  `SharedPreferences` (JSON divalidasi + di-clamp saat dibaca).
+  Halaman Tema memakai struktur Stitch: kartu pratinjau langsung, seksi berlabel, kartu gaya
+  kaca, panel "Pengaturan lanjutan", kartu status, dan tombol "Kembalikan ke default". Perubahan
+  langsung dipakai semua kaca di shell, tersimpan otomatis ke `SharedPreferences` (JSON
+  divalidasi + di-clamp saat dibaca).
 - Jujur soal dukungan: kalau `ImageFilter.isShaderFilterSupported` false (butuh Impeller), semua
   bentuk kaca memakai `BackdropFilter` blur biasa dan kartu status di Tema menjelaskan bahwa
   refraksi/specular/blend tidak tampil.
-- Font Inter + JetBrains Mono dan token warna gelap disalin dari app native.
 
 ## Batasan slice ini
 
 - Halaman masih data contoh; monitor HTTP/TCP, notifikasi, riwayat, statistik nyata, DNS, dll. belum diport.
+- Tab keempat bernama **Tema** (bukan "Pengaturan" + sub-layar Tema & Warna seperti Stitch);
+  layar Pengaturan, Mode tema, AMOLED, dan Warna aksen Stitch belum diimplementasikan.
+- Kartu daftar monitor dan kartu chart statistik tetap solid; cakupan "Kartu saja/Seluruh
+  aplikasi" hanya mengenai kartu ringkasan yang didaftarkan sebagai kaca (batas 4 bentuk/lapisan).
 - Efek kaca penuh butuh Impeller; tanpa itu hanya blur biasa.
 - `oc_liquid_glass` membatasi satu grup maksimal 4 bentuk kaca; tiap halaman/dock punya grup sendiri.
 - Kustomisasi baru mencakup permukaan kaca; tema warna terang/AMOLED dan pilihan latar kustom belum ada.

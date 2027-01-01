@@ -18,7 +18,7 @@ class ShellBackdrop extends StatelessWidget {
         gaplessPlayback: true,
       ),
       PreviewBackdrop.aurora => const CustomPaint(painter: _AuroraPainter()),
-      PreviewBackdrop.polos => const ColoredBox(color: AppColors.surface),
+      PreviewBackdrop.polos => const ColoredBox(color: AppColors.bg),
     };
   }
 }

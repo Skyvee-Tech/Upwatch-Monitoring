@@ -5,6 +5,21 @@ import 'package:oc_liquid_glass/oc_liquid_glass.dart';
 /// Latar pratinjau di layar Tema: foto taman, Aurora prosedural, atau polos.
 enum PreviewBackdrop { taman, aurora, polos }
 
+/// Permukaan mana yang mendapat efek kaca.
+enum GlassScope {
+  semua('Seluruh aplikasi'),
+  navbar('Navbar saja'),
+  kartu('Kartu saja'),
+  tanpa('Tanpa kaca');
+
+  const GlassScope(this.label);
+
+  final String label;
+
+  bool get forNavbar => this == semua || this == navbar;
+  bool get forKonten => this == semua || this == kartu;
+}
+
 /// Rentang tiap parameter kaca; satu sumber untuk slider dan validasi JSON.
 abstract final class GlassRanges {
   static const ({double min, double max}) refract = (min: -0.20, max: 0.0);
@@ -59,7 +74,9 @@ class GlassConfig {
     this.lightbandColorArgb = 0xFFFFFFFF,
     this.tintColorArgb = 0xFF171717,
     this.tintOpacity = 0.38,
-    this.backdrop = PreviewBackdrop.taman,
+    // Default mengikuti tampilan datar Stitch (latar gelap polos, kaca di navbar).
+    this.backdrop = PreviewBackdrop.polos,
+    this.scope = GlassScope.navbar,
   });
 
   final double refractStrength;
@@ -78,6 +95,7 @@ class GlassConfig {
   final int tintColorArgb;
   final double tintOpacity;
   final PreviewBackdrop backdrop;
+  final GlassScope scope;
 
   static const GlassConfig defaults = GlassConfig();
 
@@ -121,6 +139,7 @@ class GlassConfig {
     int? tintColorArgb,
     double? tintOpacity,
     PreviewBackdrop? backdrop,
+    GlassScope? scope,
   }) => GlassConfig(
     refractStrength: refractStrength ?? this.refractStrength,
     blurRadiusPx: blurRadiusPx ?? this.blurRadiusPx,
@@ -138,6 +157,7 @@ class GlassConfig {
     tintColorArgb: tintColorArgb ?? this.tintColorArgb,
     tintOpacity: tintOpacity ?? this.tintOpacity,
     backdrop: backdrop ?? this.backdrop,
+    scope: scope ?? this.scope,
   );
 
   Map<String, Object> toJson() => {
@@ -158,6 +178,7 @@ class GlassConfig {
     'tintColorArgb': tintColorArgb,
     'tintOpacity': tintOpacity,
     'backdrop': backdrop.name,
+    'scope': scope.name,
   };
 
   /// JSON dari disk bisa hilang, typo, atau di luar rentang; semua jatuh ke default/clamp.
@@ -180,6 +201,7 @@ class GlassConfig {
       tintColorArgb: _i(json['tintColorArgb'], d.tintColorArgb),
       tintOpacity: _d(json['tintOpacity'], d.tintOpacity, GlassRanges.tintOpacity),
       backdrop: _backdrop(json['backdrop']),
+      scope: _scope(json['scope']),
     );
   }
 
@@ -195,6 +217,13 @@ class GlassConfig {
     for (final value in PreviewBackdrop.values) {
       if (value.name == raw) return value;
     }
-    return PreviewBackdrop.taman;
+    return GlassConfig.defaults.backdrop;
+  }
+
+  static GlassScope _scope(Object? raw) {
+    for (final value in GlassScope.values) {
+      if (value.name == raw) return value;
+    }
+    return GlassConfig.defaults.scope;
   }
 }

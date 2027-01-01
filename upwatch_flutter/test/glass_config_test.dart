@@ -34,7 +34,22 @@ void main() {
       expect(c.tintOpacity, GlassRanges.tintOpacity.max);
       expect(c.lightbandWidthPx, GlassRanges.lightbandWidth.max);
       expect(c.tintColorArgb, GlassConfig.defaults.tintColorArgb);
-      expect(c.backdrop, PreviewBackdrop.taman);
+      expect(c.backdrop, PreviewBackdrop.polos);
+    });
+
+    test('scope tersimpan di JSON dan nilai tak dikenal jatuh ke default', () {
+      const c = GlassConfig(scope: GlassScope.kartu);
+      final decoded = GlassConfig.fromJson(jsonDecode(jsonEncode(c.toJson())) as Map<String, Object?>);
+      expect(decoded.scope, GlassScope.kartu);
+      expect(GlassConfig.fromJson({'scope': 'ngawur'}).scope, GlassScope.navbar);
+      expect(GlassConfig.defaults.scope, GlassScope.navbar);
+      expect(GlassConfig.defaults.backdrop, PreviewBackdrop.polos);
+      expect(GlassScope.navbar.forNavbar, isTrue);
+      expect(GlassScope.navbar.forKonten, isFalse);
+      expect(GlassScope.kartu.forNavbar, isFalse);
+      expect(GlassScope.kartu.forKonten, isTrue);
+      expect(GlassScope.tanpa.forNavbar, isFalse);
+      expect(GlassScope.tanpa.forKonten, isFalse);
     });
 
     test('toSettings memetakan semua parameter dan tint memakai opasitas', () {

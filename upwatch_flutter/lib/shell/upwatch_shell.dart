@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
@@ -63,19 +62,20 @@ class _UpWatchShellState extends State<UpWatchShell> {
         fit: StackFit.expand,
         children: [
           ShellBackdrop(kind: _config.backdrop),
-          // Scrim tipis supaya teks di atas foto tetap terbaca tanpa mematikan refraksi kaca.
-          const IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0x99000000), Color(0x1A000000), Color(0x99000000)],
-                  stops: [0.0, 0.42, 1.0],
+          // Scrim tipis hanya di atas foto supaya teks tetap terbaca; latar polos tetap datar.
+          if (_config.backdrop != PreviewBackdrop.polos)
+            const IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x99000000), Color(0x1A000000), Color(0x99000000)],
+                    stops: [0.0, 0.42, 1.0],
+                  ),
                 ),
               ),
             ),
-          ),
           PageView(
             controller: _pages,
             onPageChanged: (index) => setState(() => _tab = index),
@@ -102,53 +102,25 @@ class _UpWatchShellState extends State<UpWatchShell> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final bottomInset = MediaQuery.paddingOf(context).bottom;
-        final dockWidth = math.min(304.0, constraints.maxWidth - 32);
-        final dockLeft = (constraints.maxWidth - dockWidth) / 2;
-        final dockBottom = 14 + bottomInset;
+        final dockWidth = constraints.maxWidth;
         return GlassLayer(
           config: _config,
           shaderSupported: shaderSupported,
+          role: GlassRole.navbar,
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // Di Home, pill ini menimpa tepi atas dock: Blend Pixels menyatukan keduanya.
-              if (_tab == 0)
-                Positioned(
-                  left: 20,
-                  bottom: dockBottom + 64 - 12,
-                  child: GlassShape(
-                    config: _config,
-                    shaderSupported: shaderSupported,
-                    width: 196,
-                    height: 44,
-                    radius: 22,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.language_rounded, size: 17, color: Colors.white),
-                        const SizedBox(width: 7),
-                        Flexible(
-                          child: Text(
-                            'Cek Link Website',
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.ellipsis,
-                            style: glassTextStyle(12.5, weight: FontWeight.w600),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
               Positioned(
-                left: dockLeft,
-                bottom: dockBottom,
+                left: 0,
+                bottom: -GlassDock.bleed,
+                width: dockWidth,
                 child: GlassDock(
                   config: _config,
                   selectedIndex: _tab,
                   onSelect: _goTo,
                   width: dockWidth,
                   shaderSupported: shaderSupported,
+                  bottomInset: bottomInset,
                 ),
               ),
             ],

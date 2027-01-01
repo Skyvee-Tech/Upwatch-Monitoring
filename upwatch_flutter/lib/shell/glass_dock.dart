@@ -4,7 +4,8 @@ import '../glass/glass_config.dart';
 import '../theme/upwatch_theme.dart';
 import '../widgets/glass_shape.dart';
 
-/// Dock kaca mengambang: bisa diketuk per item maupun digeser — tab mengikuti posisi jari.
+/// Dock kaca selebar layar di tepi bawah (gaya bottom nav Stitch): bisa diketuk
+/// per item maupun digeser — tab mengikuti posisi jari.
 class GlassDock extends StatelessWidget {
   const GlassDock({
     super.key,
@@ -13,6 +14,7 @@ class GlassDock extends StatelessWidget {
     required this.onSelect,
     required this.width,
     required this.shaderSupported,
+    required this.bottomInset,
     this.height = 64,
   });
 
@@ -21,8 +23,10 @@ class GlassDock extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final double width;
   final bool shaderSupported;
+  final double bottomInset;
   final double height;
 
+  static const double bleed = 22;
   static const int itemCount = 4;
 
   static const List<({IconData icon, String label})> items = [
@@ -49,40 +53,26 @@ class GlassDock extends StatelessWidget {
       child: GlassShape(
         config: config,
         width: width,
-        height: height,
-        radius: height / 2,
+        height: height + bottomInset + bleed,
+        radius: bleed,
         shaderSupported: shaderSupported,
-        child: Stack(
-          children: [
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              left: selectedIndex * itemWidth + (itemWidth - 40) / 2,
-              top: 13,
-              width: 40,
-              height: 24,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-            Positioned.fill(
-              child: Row(
-                children: [
-                  for (var i = 0; i < itemCount; i++)
-                    Expanded(
-                      child: _DockItem(
-                        icon: items[i].icon,
-                        label: items[i].label,
-                        active: i == selectedIndex,
-                      ),
+        child: Padding(
+          padding: EdgeInsets.only(bottom: bottomInset + bleed),
+          child: SizedBox(
+            height: height,
+            child: Row(
+              children: [
+                for (var i = 0; i < itemCount; i++)
+                  Expanded(
+                    child: _DockItem(
+                      icon: items[i].icon,
+                      label: items[i].label,
+                      active: i == selectedIndex,
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -98,21 +88,24 @@ class _DockItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        SizedBox(
-          height: 24,
-          child: Icon(icon, size: 19, color: Colors.white),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: glassTextStyle(9.5, weight: active ? FontWeight.w600 : FontWeight.w500),
-        ),
-      ],
+    final color = active ? AppColors.primary : AppColors.muted;
+    return Semantics(
+      button: true,
+      selected: active,
+      label: label,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 22, color: color),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: uiText(12, color: color, weight: active ? FontWeight.w600 : FontWeight.w500, lineHeightPx: 16),
+          ),
+        ],
+      ),
     );
   }
 }

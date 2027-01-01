@@ -9,9 +9,30 @@ abstract final class AppColors {
   static const Color onSurface = Color(0xFFF5F5F5);
   static const Color muted = Color(0xFF9A9AA0);
   static const Color primary = Color(0xFFE5333A);
+  static const Color onPrimary = Color(0xFF0D0D0D);
   static const Color statusNormal = Color(0xFF3FB97A);
   static const Color statusSlow = Color(0xFFE0A526);
+  static const Color statusDown = Color(0xFFF0434B);
+  static const Color statusPaused = Color(0xFF8E8E93);
+  static const Color errorContainer = Color(0xFF1A0B0C);
+  static const Color errorBorder = Color(0xFF5C2326);
 }
+
+/// Gaya teks datar ala Stitch (Inter), pengganti [glassTextStyle] untuk isi halaman.
+TextStyle uiText(
+  double size, {
+  Color color = AppColors.onSurface,
+  FontWeight weight = FontWeight.w400,
+  double? lineHeightPx,
+  double? letterSpacing,
+}) => TextStyle(
+  fontFamily: 'Inter',
+  fontSize: size,
+  fontWeight: weight,
+  color: color,
+  height: lineHeightPx == null ? null : lineHeightPx / size,
+  letterSpacing: letterSpacing,
+);
 
 /// Tema gelap UpWatch: Inter untuk teks, aksen merah bawaan, latar hampir hitam.
 ThemeData buildUpWatchTheme() {
