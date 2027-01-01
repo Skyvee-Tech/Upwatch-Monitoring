@@ -1,0 +1,43 @@
+name: upwatch_flutter
+description: "UpWatch versi Flutter - slice pertama: Liquid Glass dengan kustomisasi penuh di layar Tema."
+publish_to: 'none'
+version: 2.0.0-flutter.1+2
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  material_ui: ^1.14.0
+  oc_liquid_glass: ^0.3.0
+  shared_preferences: ^2.5.6
+  liquid_glass_easy: ^5.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/backgrounds/taman.jpg
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/inter_regular.ttf
+        - asset: assets/fonts/inter_medium.ttf
+          weight: 500
+        - asset: assets/fonts/inter_semibold.ttf
+          weight: 600
+        - asset: assets/fonts/inter_bold.ttf
+          weight: 700
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/jetbrains_mono_regular.ttf
+        - asset: assets/fonts/jetbrains_mono_medium.ttf
+          weight: 500
+        - asset: assets/fonts/jetbrains_mono_bold.ttf
+          weight: 700

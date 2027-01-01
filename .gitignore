@@ -11,6 +11,10 @@
 *.keystore
 !debug.keystore
 .kotlin/
+/flutter/
+/android-ndk-r30/
+/upwatch_flutter/build/
+/upwatch_flutter/.dart_tool/
 /opencode.json
 /tinydroid-windows/
 /Untitled project/
