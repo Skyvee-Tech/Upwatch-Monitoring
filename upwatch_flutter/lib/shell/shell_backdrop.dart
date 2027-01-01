@@ -23,6 +23,27 @@ class ShellBackdrop extends StatelessWidget {
   }
 }
 
+/// Scrim tipis di atas latar non-Polos supaya teks tetap terbaca; latar Polos tetap datar.
+class ShellScrim extends StatelessWidget {
+  const ShellScrim({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0x99000000), Color(0x1A000000), Color(0x99000000)],
+            stops: [0.0, 0.42, 1.0],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Aurora UpWatch: tiga bola aksen statis di atas latar gelap.
 class _AuroraPainter extends CustomPainter {
   const _AuroraPainter();

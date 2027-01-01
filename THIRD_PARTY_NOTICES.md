@@ -12,7 +12,7 @@ UpWatch tidak menyertakan file `LICENSE` sendiri; kode aplikasi adalah karya Sky
 
 - Proyek: https://github.com/heyarny/oc_liquid_glass
 - Lisensi: MIT License, Copyright (c) 2025 Arnold Buchmueller
-- Pemakaian di UpWatch: paket Flutter `oc_liquid_glass` 0.3.0 dipakai di slice eksperimen `upwatch_flutter/` untuk efek kaca cair (shader `shaders/liquid_glass.frag`). Teks lisensi lengkap ada di `upwatch_flutter/third_party/oc_liquid_glass_LICENSE`.
+- Pemakaian di UpWatch: paket Flutter `oc_liquid_glass` 0.3.0 dipakai di slice eksperimen `upwatch_flutter/` untuk efek kaca cair (shader `shaders/liquid_glass.frag`), sebagai salinan lokal di `upwatch_flutter/packages/oc_liquid_glass` dengan patch orientasi backdrop di Impeller OpenGLES. Teks lisensi lengkap ada di `upwatch_flutter/third_party/oc_liquid_glass_LICENSE`.
 
 ## liquid_glass_easy
 

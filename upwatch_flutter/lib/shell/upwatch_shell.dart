@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../glass/glass_config.dart';
 import '../glass/glass_config_store.dart';
+import '../screens/settings_page.dart';
 import '../screens/shell_pages.dart';
 import '../screens/theme_lab_screen.dart';
 import '../theme/upwatch_theme.dart';
@@ -53,6 +54,19 @@ class _UpWatchShellState extends State<UpWatchShell> {
     );
   }
 
+  void _openThemeLab() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ThemeLabPage(
+          initialConfig: _config,
+          shaderSupported: ImageFilter.isShaderFilterSupported,
+          onChanged: _apply,
+          onPersist: _persist,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final shaderSupported = ImageFilter.isShaderFilterSupported;
@@ -63,19 +77,7 @@ class _UpWatchShellState extends State<UpWatchShell> {
         children: [
           ShellBackdrop(kind: _config.backdrop),
           // Scrim tipis hanya di atas foto supaya teks tetap terbaca; latar polos tetap datar.
-          if (_config.backdrop != PreviewBackdrop.polos)
-            const IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x99000000), Color(0x1A000000), Color(0x99000000)],
-                    stops: [0.0, 0.42, 1.0],
-                  ),
-                ),
-              ),
-            ),
+          if (_config.backdrop != PreviewBackdrop.polos) const ShellScrim(),
           PageView(
             controller: _pages,
             onPageChanged: (index) => setState(() => _tab = index),
@@ -83,13 +85,7 @@ class _UpWatchShellState extends State<UpWatchShell> {
               HomePage(config: _config, shaderSupported: shaderSupported),
               GroupsPage(config: _config, shaderSupported: shaderSupported),
               StatsPage(config: _config, shaderSupported: shaderSupported),
-              ThemeLabPage(
-                config: _config,
-                shaderSupported: shaderSupported,
-                onChanged: _apply,
-                onPersist: _persist,
-                onReset: () => _apply(GlassConfig.defaults),
-              ),
+              SettingsPage(onOpenThemeLab: _openThemeLab),
             ],
           ),
           Positioned.fill(child: _buildDockLayer(shaderSupported)),

@@ -30,10 +30,10 @@ class GlassDock extends StatelessWidget {
   static const int itemCount = 4;
 
   static const List<({IconData icon, String label})> items = [
-    (icon: Icons.home_rounded, label: 'Home'),
-    (icon: Icons.folder_rounded, label: 'Grup'),
-    (icon: Icons.bar_chart_rounded, label: 'Statistik'),
-    (icon: Icons.palette_rounded, label: 'Tema'),
+    (icon: Icons.home_outlined, label: 'Home'),
+    (icon: Icons.folder_outlined, label: 'Grup'),
+    (icon: Icons.bar_chart_outlined, label: 'Statistik'),
+    (icon: Icons.settings_outlined, label: 'Pengaturan'),
   ];
 
   @override
@@ -102,7 +102,13 @@ class _DockItem extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: uiText(12, color: color, weight: active ? FontWeight.w600 : FontWeight.w500, lineHeightPx: 16),
+            style: uiText(
+              12,
+              color: color,
+              weight: FontWeight.w600,
+              lineHeightPx: 14,
+              letterSpacing: 0.2,
+            ),
           ),
         ],
       ),

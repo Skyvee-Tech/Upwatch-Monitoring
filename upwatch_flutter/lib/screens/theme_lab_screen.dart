@@ -3,151 +3,196 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../glass/glass_config.dart';
+import '../shell/shell_backdrop.dart';
 import '../theme/upwatch_theme.dart';
 import '../widgets/glass_shape.dart';
 import '../widgets/upwatch_ui.dart';
 
-/// Halaman Tema & Warna di dalam shell, disusun mengikuti layar Stitch
-/// "Tema & Warna": kartu pratinjau, seksi berlabel, kartu gaya kaca, dan
-/// panel lanjutan. Semua kontrol mengubah seluruh permukaan kaca di shell.
+/// Halaman turunan "Tema & Warna" (dari Pengaturan), mengikuti Stitch:
+/// app bar kembali + judul, kartu pratinjau langsung, lalu kontrol tema kaca
+/// yang mengubah seluruh permukaan kaca di shell.
 class ThemeLabPage extends StatefulWidget {
   const ThemeLabPage({
     super.key,
-    required this.config,
+    required this.initialConfig,
     required this.shaderSupported,
     required this.onChanged,
     required this.onPersist,
-    required this.onReset,
   });
 
-  final GlassConfig config;
+  final GlassConfig initialConfig;
   final bool shaderSupported;
   final void Function(GlassConfig next, {bool persist}) onChanged;
   final VoidCallback onPersist;
-  final VoidCallback onReset;
 
   @override
   State<ThemeLabPage> createState() => _ThemeLabPageState();
 }
 
 class _ThemeLabPageState extends State<ThemeLabPage> {
+  late GlassConfig _config = widget.initialConfig;
   bool _advancedOpen = false;
 
-  void _apply(GlassConfig next, {bool persist = true}) =>
-      widget.onChanged(next, persist: persist);
+  void _apply(GlassConfig next, {bool persist = true}) {
+    setState(() => _config = next);
+    widget.onChanged(next, persist: persist);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final config = widget.config;
+    final config = _config;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    return GlassLayer(
-      config: config,
-      shaderSupported: widget.shaderSupported,
-      child: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            const UpWatchTopBar(showDot: true),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(16, 4, 16, 92 + bottomInset),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Tema & Warna',
-                      style: uiText(30, weight: FontWeight.w700, letterSpacing: -0.5, lineHeightPx: 36),
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          ShellBackdrop(kind: config.backdrop),
+          if (config.backdrop != PreviewBackdrop.polos) const ShellScrim(),
+          GlassLayer(
+            config: config,
+            shaderSupported: widget.shaderSupported,
+            child: SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    child: Row(
+                      children: [
+                        StitchIconButton(
+                          icon: Icons.arrow_back_outlined,
+                          semanticLabel: 'Kembali ke Pengaturan',
+                          size: 48,
+                          onTap: () => Navigator.of(context).maybePop(),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          'Tema & Warna',
+                          style: uiText(
+                            20,
+                            weight: FontWeight.w700,
+                            letterSpacing: -0.3,
+                            lineHeightPx: 26,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 16),
-                    _PreviewCard(config: config, shaderSupported: widget.shaderSupported),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Pratinjau langsung',
-                      style: uiText(12, color: AppColors.muted, weight: FontWeight.w500, lineHeightPx: 16),
-                    ),
-                    const SizedBox(height: 20),
-                    _sectionTitle('Cakupan efek kaca'),
-                    const SizedBox(height: 8),
-                    _scopeGrid(config),
-                    const SizedBox(height: 20),
-                    _sectionTitle('Latar belakang'),
-                    const SizedBox(height: 8),
-                    _backdropTiles(config),
-                    const SizedBox(height: 20),
-                    _sectionTitle('Gaya kaca'),
-                    const SizedBox(height: 8),
-                    StitchCard(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + bottomInset),
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _GlassSlider(
-                            label: 'Refraksi',
-                            value: config.refractStrength,
-                            range: GlassRanges.refract,
-                            valueText: config.refractStrength.toStringAsFixed(3),
-                            onChanged: (v) =>
-                                _apply(config.copyWith(refractStrength: v), persist: false),
-                            onChangeEnd: (_) => widget.onPersist(),
+                          _PreviewCard(config: config, shaderSupported: widget.shaderSupported),
+                          const SizedBox(height: 8),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Text(
+                              'Pratinjau langsung',
+                              style: uiText(
+                                12,
+                                color: AppColors.muted,
+                                weight: FontWeight.w500,
+                                lineHeightPx: 16,
+                              ),
+                            ),
                           ),
-                          _GlassSlider(
-                            label: 'Blur',
-                            value: config.blurRadiusPx,
-                            range: GlassRanges.blur,
-                            valueText: config.blurRadiusPx.toStringAsFixed(1),
-                            onChanged: (v) => _apply(config.copyWith(blurRadiusPx: v), persist: false),
-                            onChangeEnd: (_) => widget.onPersist(),
+                          const SizedBox(height: 24),
+                          _sectionTitle('Cakupan efek kaca'),
+                          const SizedBox(height: 8),
+                          _scopeGrid(config),
+                          const SizedBox(height: 24),
+                          _sectionTitle('Latar belakang'),
+                          const SizedBox(height: 8),
+                          _backdropTiles(config),
+                          const SizedBox(height: 24),
+                          _sectionTitle('Gaya kaca'),
+                          const SizedBox(height: 8),
+                          StitchCard(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                            child: Column(
+                              children: [
+                                _GlassSlider(
+                                  label: 'Refraksi',
+                                  value: config.refractStrength,
+                                  range: GlassRanges.refract,
+                                  valueText: config.refractStrength.toStringAsFixed(3),
+                                  onChanged: (v) =>
+                                      _apply(config.copyWith(refractStrength: v), persist: false),
+                                  onChangeEnd: (_) => widget.onPersist(),
+                                ),
+                                _GlassSlider(
+                                  label: 'Blur',
+                                  value: config.blurRadiusPx,
+                                  range: GlassRanges.blur,
+                                  valueText: config.blurRadiusPx.toStringAsFixed(1),
+                                  onChanged: (v) =>
+                                      _apply(config.copyWith(blurRadiusPx: v), persist: false),
+                                  onChangeEnd: (_) => widget.onPersist(),
+                                ),
+                                _GlassSlider(
+                                  label: 'Specular',
+                                  value: config.specStrength,
+                                  range: GlassRanges.specStrength,
+                                  valueText: config.specStrength.toStringAsFixed(1),
+                                  onChanged: (v) =>
+                                      _apply(config.copyWith(specStrength: v), persist: false),
+                                  onChangeEnd: (_) => widget.onPersist(),
+                                ),
+                                _GlassSlider(
+                                  label: 'Blend',
+                                  value: config.blendPx,
+                                  range: GlassRanges.blend,
+                                  valueText: '${config.blendPx.toStringAsFixed(1)} px',
+                                  onChanged: (v) =>
+                                      _apply(config.copyWith(blendPx: v), persist: false),
+                                  onChangeEnd: (_) => widget.onPersist(),
+                                ),
+                              ],
+                            ),
                           ),
-                          _GlassSlider(
-                            label: 'Specular',
-                            value: config.specStrength,
-                            range: GlassRanges.specStrength,
-                            valueText: config.specStrength.toStringAsFixed(1),
-                            onChanged: (v) => _apply(config.copyWith(specStrength: v), persist: false),
-                            onChangeEnd: (_) => widget.onPersist(),
-                          ),
-                          _GlassSlider(
-                            label: 'Blend',
-                            value: config.blendPx,
-                            range: GlassRanges.blend,
-                            valueText: '${config.blendPx.toStringAsFixed(1)} px',
-                            onChanged: (v) => _apply(config.copyWith(blendPx: v), persist: false),
-                            onChangeEnd: (_) => widget.onPersist(),
+                          const SizedBox(height: 12),
+                          _advancedCard(config),
+                          const SizedBox(height: 12),
+                          _statusCard(widget.shaderSupported, config.scope),
+                          const SizedBox(height: 16),
+                          Center(
+                            child: TextButton(
+                              onPressed: () => _apply(GlassConfig.defaults),
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.muted,
+                                minimumSize: const Size(48, 48),
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              ),
+                              child: Text(
+                                'Kembalikan ke default',
+                                style: uiText(
+                                  13,
+                                  color: AppColors.muted,
+                                  weight: FontWeight.w600,
+                                  lineHeightPx: 18,
+                                ),
+                              ),
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    _advancedCard(config),
-                    const SizedBox(height: 12),
-                    _statusCard(widget.shaderSupported, config.scope),
-                    const SizedBox(height: 16),
-                    Center(
-                      child: TextButton(
-                        onPressed: widget.onReset,
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppColors.muted,
-                          minimumSize: const Size(48, 48),
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        ),
-                        child: Text(
-                          'Kembalikan ke default',
-                          style: uiText(13, color: AppColors.muted, weight: FontWeight.w500, lineHeightPx: 18),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _sectionTitle(String text) => Text(
     text,
-    style: uiText(15, weight: FontWeight.w600, lineHeightPx: 20),
+    style: uiText(15, weight: FontWeight.w600, lineHeightPx: 20, letterSpacing: -0.1),
   );
 
   Widget _scopeGrid(GlassConfig config) {
@@ -161,17 +206,17 @@ class _ThemeLabPageState extends State<ThemeLabPage> {
       children: [
         Row(
           children: [
-            Expanded(child: tile(GlassScope.semua, Icons.auto_awesome_rounded)),
+            Expanded(child: tile(GlassScope.semua, Icons.auto_awesome_outlined)),
             const SizedBox(width: 8),
-            Expanded(child: tile(GlassScope.navbar, Icons.call_to_action_rounded)),
+            Expanded(child: tile(GlassScope.navbar, Icons.call_to_action_outlined)),
           ],
         ),
         const SizedBox(height: 8),
         Row(
           children: [
-            Expanded(child: tile(GlassScope.kartu, Icons.dashboard_rounded)),
+            Expanded(child: tile(GlassScope.kartu, Icons.dashboard_outlined)),
             const SizedBox(width: 8),
-            Expanded(child: tile(GlassScope.tanpa, Icons.crop_square_rounded)),
+            Expanded(child: tile(GlassScope.tanpa, Icons.crop_square_outlined)),
           ],
         ),
       ],
@@ -187,11 +232,11 @@ class _ThemeLabPageState extends State<ThemeLabPage> {
     );
     return Row(
       children: [
-        Expanded(child: tile(PreviewBackdrop.polos, 'Polos', Icons.square_rounded)),
+        Expanded(child: tile(PreviewBackdrop.polos, 'Polos', Icons.square_outlined)),
         const SizedBox(width: 8),
-        Expanded(child: tile(PreviewBackdrop.taman, 'Taman', Icons.park_rounded)),
+        Expanded(child: tile(PreviewBackdrop.taman, 'Taman', Icons.park_outlined)),
         const SizedBox(width: 8),
-        Expanded(child: tile(PreviewBackdrop.aurora, 'Aurora', Icons.gradient_rounded)),
+        Expanded(child: tile(PreviewBackdrop.aurora, 'Aurora', Icons.gradient_outlined)),
       ],
     );
   }
@@ -225,7 +270,7 @@ class _ThemeLabPageState extends State<ThemeLabPage> {
                 AnimatedRotation(
                   turns: _advancedOpen ? 0.5 : 0,
                   duration: const Duration(milliseconds: 180),
-                  child: const Icon(Icons.expand_more_rounded, size: 20, color: AppColors.muted),
+                  child: const Icon(Icons.expand_more_outlined, size: 20, color: AppColors.muted),
                 ),
               ],
             ),
@@ -377,7 +422,7 @@ class _ThemeLabPageState extends State<ThemeLabPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
-            active ? Icons.check_circle_rounded : Icons.info_outline_rounded,
+            active ? Icons.check_circle_outlined : Icons.info_outlined,
             size: 18,
             color: active ? AppColors.statusNormal : AppColors.muted,
           ),
@@ -411,11 +456,11 @@ class _PreviewCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const UpWatchWordmark(size: 16),
+              const UpWatchWordmark(size: 15),
               const Spacer(),
               StitchPrimaryButton(
                 label: 'Cek Sekarang',
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 onTap: () {},
               ),
             ],
@@ -424,45 +469,47 @@ class _PreviewCard extends StatelessWidget {
           const _PreviewRow(
             name: 'api.example.com',
             statusLabel: 'Normal · 142 ms',
-            icon: Icons.check_circle_rounded,
+            icon: Icons.check_circle_outlined,
             color: AppColors.statusNormal,
           ),
           const SizedBox(height: 8),
           const _PreviewRow(
             name: 'blog.example.org',
             statusLabel: 'Down',
-            icon: Icons.warning_amber_rounded,
+            icon: Icons.warning_outlined,
             color: AppColors.statusDown,
+            borderColor: AppColors.errorBorder,
           ),
           const SizedBox(height: 12),
           const Divider(height: 1, thickness: 1, color: AppColors.outline),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Row(
             children: [
               for (final item in const [
-                (icon: Icons.home_rounded, label: 'Home', active: true),
-                (icon: Icons.folder_rounded, label: 'Grup', active: false),
-                (icon: Icons.bar_chart_rounded, label: 'Statistik', active: false),
-                (icon: Icons.palette_rounded, label: 'Tema', active: false),
+                (icon: Icons.home_outlined, label: 'Home', active: true),
+                (icon: Icons.folder_outlined, label: 'Grup', active: false),
+                (icon: Icons.bar_chart_outlined, label: 'Statistik', active: false),
+                (icon: Icons.settings_outlined, label: 'Pengaturan', active: false),
               ])
                 Expanded(
                   child: Column(
                     children: [
                       Icon(
                         item.icon,
-                        size: 18,
+                        size: 16,
                         color: item.active ? AppColors.primary : AppColors.muted,
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 4),
                       Text(
                         item.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: uiText(
-                          10.5,
+                          12,
                           color: item.active ? AppColors.primary : AppColors.muted,
-                          weight: item.active ? FontWeight.w600 : FontWeight.w500,
+                          weight: FontWeight.w600,
                           lineHeightPx: 14,
+                          letterSpacing: 0.2,
                         ),
                       ),
                     ],
@@ -482,20 +529,22 @@ class _PreviewRow extends StatelessWidget {
     required this.statusLabel,
     required this.icon,
     required this.color,
+    this.borderColor = AppColors.outline,
   });
 
   final String name;
   final String statusLabel;
   final IconData icon;
   final Color color;
+  final Color borderColor;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.outline),
+        border: Border.all(color: borderColor),
       ),
       child: Row(
         children: [
@@ -504,7 +553,7 @@ class _PreviewRow extends StatelessWidget {
               name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: monoStyle(12, color: AppColors.onSurface, weight: FontWeight.w500),
+              style: monoStyle(13, color: AppColors.onSurface, weight: FontWeight.w500),
             ),
           ),
           const SizedBox(width: 8),
@@ -659,7 +708,7 @@ class _ColorSwatch extends StatelessWidget {
               width: selected ? 2 : 1,
             ),
           ),
-          child: selected ? Icon(Icons.check_rounded, size: 18, color: checkColor) : null,
+          child: selected ? Icon(Icons.check_outlined, size: 18, color: checkColor) : null,
         ),
       ),
     );

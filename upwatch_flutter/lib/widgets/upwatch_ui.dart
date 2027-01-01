@@ -46,17 +46,20 @@ class UpWatchTopBar extends StatelessWidget {
           Row(
             children: [
               StitchIconButton(
-                icon: Icons.add_rounded,
+                icon: Icons.add_outlined,
                 semanticLabel: 'Tambah monitor',
                 onTap: () {},
               ),
               const SizedBox(width: 8),
               StitchIconButton(
-                icon: Icons.notifications_rounded,
+                icon: Icons.notifications_outlined,
                 semanticLabel: notificationBadge == null
                     ? 'Notifikasi'
                     : 'Notifikasi, $notificationBadge belum dibaca',
                 onTap: () {},
+                // Stitch: badge angka -top-1 -right-1, titik indikator top-2 right-2 (di dalam tombol).
+                badgeTop: notificationBadge == null && showDot ? 8 : -4,
+                badgeRight: notificationBadge == null && showDot ? 8 : -4,
                 badge: notificationBadge != null
                     ? _CountBadge(text: notificationBadge!)
                     : showDot
@@ -112,6 +115,8 @@ class StitchIconButton extends StatelessWidget {
     this.onTap,
     this.semanticLabel,
     this.badge,
+    this.badgeTop = -4,
+    this.badgeRight = -4,
     this.size = 44,
   });
 
@@ -119,6 +124,8 @@ class StitchIconButton extends StatelessWidget {
   final VoidCallback? onTap;
   final String? semanticLabel;
   final Widget? badge;
+  final double badgeTop;
+  final double badgeRight;
   final double size;
 
   @override
@@ -145,7 +152,7 @@ class StitchIconButton extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               button,
-              Positioned(top: -4, right: -4, child: IgnorePointer(child: badge!)),
+              Positioned(top: badgeTop, right: badgeRight, child: IgnorePointer(child: badge!)),
             ],
           );
     if (semanticLabel == null) return wrapped;
@@ -434,6 +441,60 @@ class StitchSegmented extends StatelessWidget {
         border: Border.all(color: AppColors.outline),
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: children),
+    );
+  }
+}
+
+/// Switch pill Stitch (48x28) dengan area sentuh 48px.
+class StitchSwitch extends StatelessWidget {
+  const StitchSwitch({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.label,
+  });
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    const duration = Duration(milliseconds: 100);
+    final track = AnimatedContainer(
+      duration: duration,
+      curve: Curves.easeOut,
+      width: 48,
+      height: 28,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: value ? AppColors.primary : AppColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: value ? AppColors.primary : AppColors.outline),
+      ),
+      child: AnimatedAlign(
+        duration: duration,
+        curve: Curves.easeOut,
+        alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+        child: Container(
+          width: 20,
+          height: 20,
+          decoration: BoxDecoration(
+            color: value ? AppColors.onPrimary : AppColors.muted,
+            shape: BoxShape.circle,
+          ),
+        ),
+      ),
+    );
+    return Semantics(
+      button: true,
+      toggled: value,
+      label: label,
+      child: InkResponse(
+        onTap: () => onChanged(!value),
+        radius: 24,
+        child: SizedBox(width: 48, height: 48, child: Center(child: track)),
+      ),
     );
   }
 }

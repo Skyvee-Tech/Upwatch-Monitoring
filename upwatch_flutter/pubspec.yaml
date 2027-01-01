@@ -1,7 +1,7 @@
 name: upwatch_flutter
 description: "UpWatch versi Flutter - slice pertama: Liquid Glass dengan kustomisasi penuh di layar Tema."
 publish_to: 'none'
-version: 2.0.0-flutter.1+2
+version: 2.0.0-flutter.2+3
 
 environment:
   sdk: ^3.14.4
@@ -11,7 +11,9 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.8
   material_ui: ^1.14.0
-  oc_liquid_glass: ^0.3.0
+  # Salinan lokal 0.3.0 dengan patch backdrop GLES (lihat packages/oc_liquid_glass).
+  oc_liquid_glass:
+    path: packages/oc_liquid_glass
   shared_preferences: ^2.5.6
   liquid_glass_easy: ^5.2.0
 

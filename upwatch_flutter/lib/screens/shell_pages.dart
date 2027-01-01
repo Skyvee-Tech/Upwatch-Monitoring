@@ -64,7 +64,7 @@ const List<Color> _barPaused = [
 
 final List<_MonitorDemo> _monitors = [
   const _MonitorDemo(
-    icon: Icons.dns_rounded,
+    icon: Icons.dns_outlined,
     name: 'blog.example.org',
     status: _MonitorStatus.down,
     statusLabel: 'Down',
@@ -73,7 +73,7 @@ final List<_MonitorDemo> _monitors = [
     bars: _barBlog,
   ),
   const _MonitorDemo(
-    icon: Icons.language_rounded,
+    icon: Icons.language_outlined,
     name: 'shop.example.com',
     status: _MonitorStatus.slow,
     statusLabel: 'Lambat',
@@ -83,7 +83,7 @@ final List<_MonitorDemo> _monitors = [
     monoDetail: true,
   ),
   const _MonitorDemo(
-    icon: Icons.language_rounded,
+    icon: Icons.language_outlined,
     name: 'api.example.com',
     status: _MonitorStatus.normal,
     statusLabel: 'Normal',
@@ -93,7 +93,7 @@ final List<_MonitorDemo> _monitors = [
     monoDetail: true,
   ),
   const _MonitorDemo(
-    icon: Icons.storage_rounded,
+    icon: Icons.storage_outlined,
     name: 'db-server:5432',
     status: _MonitorStatus.normal,
     statusLabel: 'Normal',
@@ -103,7 +103,7 @@ final List<_MonitorDemo> _monitors = [
     monoDetail: true,
   ),
   const _MonitorDemo(
-    icon: Icons.desktop_windows_rounded,
+    icon: Icons.desktop_windows_outlined,
     name: 'PC Kerja — Rumah',
     status: _MonitorStatus.normal,
     statusLabel: 'Normal',
@@ -113,7 +113,7 @@ final List<_MonitorDemo> _monitors = [
     monoDetail: true,
   ),
   const _MonitorDemo(
-    icon: Icons.storage_rounded,
+    icon: Icons.storage_outlined,
     name: 'backup.example.com',
     status: _MonitorStatus.paused,
     statusLabel: 'Dijeda',
@@ -211,9 +211,9 @@ class _HomePageState extends State<HomePage> {
                         border: Border.all(color: AppColors.errorBorder),
                       ),
                       child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          const Icon(Icons.warning_amber_rounded, size: 20, color: AppColors.statusDown),
+                          const Icon(Icons.warning_outlined, size: 20, color: AppColors.statusDown),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -441,10 +441,10 @@ class _MonitorRowCard extends StatelessWidget {
       _MonitorStatus.paused => AppColors.statusPaused,
     };
     final statusIcon = switch (monitor.status) {
-      _MonitorStatus.normal => Icons.check_circle_rounded,
-      _MonitorStatus.slow => Icons.schedule_rounded,
-      _MonitorStatus.down => Icons.warning_amber_rounded,
-      _MonitorStatus.paused => Icons.pause_circle_rounded,
+      _MonitorStatus.normal => Icons.check_circle_outlined,
+      _MonitorStatus.slow => Icons.schedule_outlined,
+      _MonitorStatus.down => Icons.warning_outlined,
+      _MonitorStatus.paused => Icons.pause_circle_outlined,
     };
     final detailColor = down ? AppColors.muted : statusColor;
     final detailStyle = uiText(13, weight: FontWeight.w400, lineHeightPx: 18);
@@ -500,7 +500,10 @@ class _MonitorRowCard extends StatelessWidget {
                           const SizedBox(width: 4),
                           Flexible(
                             child: down
-                                ? Row(
+                                ? Wrap(
+                                    spacing: 8,
+                                    runSpacing: 2,
+                                    crossAxisAlignment: WrapCrossAlignment.center,
                                     children: [
                                       Text(
                                         monitor.statusLabel,
@@ -511,14 +514,9 @@ class _MonitorRowCard extends StatelessWidget {
                                           lineHeightPx: 18,
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          monitor.detail,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: detailStyle.copyWith(color: AppColors.muted),
-                                        ),
+                                      Text(
+                                        monitor.detail,
+                                        style: detailStyle.copyWith(color: AppColors.muted),
                                       ),
                                     ],
                                   )
@@ -564,7 +562,7 @@ class _MonitorRowCard extends StatelessWidget {
             ],
           ),
           const SizedBox(width: 4),
-          const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.muted),
+          const Icon(Icons.chevron_right_outlined, size: 18, color: AppColors.muted),
         ],
       ),
     );
@@ -588,7 +586,7 @@ class _HomeActionBanner extends StatelessWidget {
       child: Row(
         children: [
           const StitchIconTile(
-            icon: Icons.troubleshoot_rounded,
+            icon: Icons.troubleshoot_outlined,
             background: AppColors.surface,
             borderColor: AppColors.errorBorder,
             iconColor: AppColors.primary,
@@ -669,7 +667,7 @@ class GroupsPage extends StatelessWidget {
                             child: _GroupGridCard(
                               config: config,
                               shaderSupported: shaderSupported,
-                              icon: Icons.language_rounded,
+                              icon: Icons.language_outlined,
                               title: 'Website',
                               monitorText: '3 Monitor',
                               statusText: '2 bermasalah',
@@ -681,7 +679,7 @@ class GroupsPage extends StatelessWidget {
                             child: _GroupGridCard(
                               config: config,
                               shaderSupported: shaderSupported,
-                              icon: Icons.lan_rounded,
+                              icon: Icons.lan_outlined,
                               title: 'Jaringan & Router',
                               monitorText: '2 Monitor',
                               statusText: '1 dijeda',
@@ -699,7 +697,7 @@ class GroupsPage extends StatelessWidget {
                       padding: const EdgeInsets.all(12),
                       child: Row(
                         children: [
-                          const StitchIconTile(icon: Icons.computer_rounded),
+                          const StitchIconTile(icon: Icons.computer_outlined),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -727,7 +725,7 @@ class GroupsPage extends StatelessWidget {
                           const SizedBox(width: 8),
                           const _GroupCheckIcon(),
                           const SizedBox(width: 4),
-                          const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.muted),
+                          const Icon(Icons.chevron_right_outlined, size: 18, color: AppColors.muted),
                         ],
                       ),
                     ),
@@ -738,7 +736,7 @@ class GroupsPage extends StatelessWidget {
                       onTap: () {},
                       child: Row(
                         children: [
-                          const StitchIconTile(icon: Icons.create_new_folder_rounded),
+                          const StitchIconTile(icon: Icons.create_new_folder_outlined),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -757,7 +755,7 @@ class GroupsPage extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.muted),
+                          const Icon(Icons.chevron_right_outlined, size: 18, color: AppColors.muted),
                         ],
                       ),
                     ),
@@ -774,7 +772,7 @@ class GroupsPage extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const StitchIconTile(
-                                icon: Icons.troubleshoot_rounded,
+                                icon: Icons.troubleshoot_outlined,
                                 background: AppColors.surface,
                                 borderColor: AppColors.errorBorder,
                                 iconColor: AppColors.statusDown,
@@ -801,7 +799,7 @@ class GroupsPage extends StatelessWidget {
                           const SizedBox(height: 12),
                           StitchPrimaryButton(
                             label: 'Cek Sekarang',
-                            icon: Icons.sync_rounded,
+                            icon: Icons.sync_outlined,
                             expanded: true,
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                             onTap: () {},
@@ -879,7 +877,7 @@ class _GroupGridCard extends StatelessWidget {
                   style: uiText(12, color: statusColor, weight: FontWeight.w600, lineHeightPx: 14),
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.muted),
+              const Icon(Icons.chevron_right_outlined, size: 18, color: AppColors.muted),
             ],
           ),
         ],
@@ -896,7 +894,7 @@ class _GroupCheckIcon extends StatelessWidget {
     return const SizedBox(
       width: 48,
       height: 48,
-      child: Icon(Icons.refresh_rounded, size: 20, color: AppColors.muted),
+      child: Icon(Icons.refresh_outlined, size: 20, color: AppColors.muted),
     );
   }
 }
