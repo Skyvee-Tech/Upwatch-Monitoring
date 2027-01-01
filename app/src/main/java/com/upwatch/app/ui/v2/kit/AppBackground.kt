@@ -1,30 +1,50 @@
 package com.upwatch.app.ui.v2.kit
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.upwatch.app.data.local.AppBackgroundStore
 import com.upwatch.app.domain.model.AppBackgroundOption
 import com.upwatch.app.ui.theme.upWatchColors
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-/** Latar belakang prosedural statis sesuai pilihan pengguna; warnanya mengikuti tema aktif. */
+/**
+ * Latar belakang prosedural statis sesuai pilihan pengguna; warnanya mengikuti tema aktif.
+ * Tidak memakai Brush/gradien: Aurora memakai 2-3 bola aksen lembut dari lingkaran berlapis.
+ * Latar Polos menonaktifkan kaca (Glass turun ke Solid) lewat state di V2NavApp.
+ */
 @Composable
 fun AppBackground(
     backgroundId: String,
     modifier: Modifier = Modifier,
+    backgroundUpdatedAt: Long = 0L,
 ) {
     val c = MaterialTheme.upWatchColors
     val option = AppBackgroundOption.fromId(backgroundId)
+    if (option == AppBackgroundOption.CUSTOM) {
+        CustomPhotoBackground(updatedAt = backgroundUpdatedAt, modifier = modifier)
+        return
+    }
     Canvas(modifier.fillMaxSize().background(c.background)) {
         if (option == AppBackgroundOption.PLAIN) return@Canvas
         val alphaScale = when {
@@ -33,31 +53,26 @@ fun AppBackground(
             else -> 0.55f
         }
         when (option) {
-            AppBackgroundOption.PLAIN -> Unit
+            AppBackgroundOption.PLAIN, AppBackgroundOption.CUSTOM -> Unit
             AppBackgroundOption.AURORA -> {
-                val accent = c.primary.copy(alpha = 0.20f * alphaScale)
-                val cool = c.statusNormal.copy(alpha = 0.13f * alphaScale)
-                val warm = c.statusSlow.copy(alpha = 0.10f * alphaScale)
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(accent, Color.Transparent),
-                        center = Offset(size.width * 0.12f, size.height * 0.10f),
-                        radius = size.width * 0.95f,
-                    ),
+                val ball = c.primary
+                drawAmbientBall(
+                    center = Offset(size.width * 0.10f, size.height * 0.08f),
+                    radius = size.width * 0.60f,
+                    color = ball,
+                    alpha = 0.28f * alphaScale,
                 )
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(cool, Color.Transparent),
-                        center = Offset(size.width * 0.92f, size.height * 0.34f),
-                        radius = size.width * 0.80f,
-                    ),
+                drawAmbientBall(
+                    center = Offset(size.width * 0.95f, size.height * 0.36f),
+                    radius = size.width * 0.52f,
+                    color = ball,
+                    alpha = 0.24f * alphaScale,
                 )
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(warm, Color.Transparent),
-                        center = Offset(size.width * 0.30f, size.height * 0.95f),
-                        radius = size.width * 0.85f,
-                    ),
+                drawAmbientBall(
+                    center = Offset(size.width * 0.28f, size.height * 0.96f),
+                    radius = size.width * 0.55f,
+                    color = ball,
+                    alpha = 0.22f * alphaScale,
                 )
             }
             AppBackgroundOption.GRID -> {
@@ -105,7 +120,7 @@ fun AppBackground(
                     }
                     val color = when (band % 3) {
                         0 -> c.primary.copy(alpha = 0.14f * alphaScale)
-                        1 -> c.statusNormal.copy(alpha = 0.10f * alphaScale)
+                        1 -> c.primary.copy(alpha = 0.09f * alphaScale)
                         else -> c.outline.copy(alpha = if (c.dark) 0.75f * alphaScale else 0.9f)
                     }
                     drawPath(path, color = color, style = Stroke(width = stroke))
@@ -136,5 +151,44 @@ fun AppBackground(
                 }
             }
         }
+    }
+}
+
+/** Bola cahaya aksen lembut: lingkaran konsentris berlapis (pengganti gradien radial). */
+private fun DrawScope.drawAmbientBall(center: Offset, radius: Float, color: Color, alpha: Float) {
+    val steps = 20
+    val layer = alpha / steps
+    for (i in steps downTo 1) {
+        drawCircle(
+            color = color.copy(alpha = layer),
+            radius = radius * (i / steps.toFloat()),
+            center = center,
+        )
+    }
+}
+
+/** Foto latar pilihan pengguna dari penyimpanan internal; diberi scrim solid agar kartu & teks tetap terbaca. */
+@Composable
+private fun CustomPhotoBackground(updatedAt: Long, modifier: Modifier) {
+    val c = MaterialTheme.upWatchColors
+    val context = LocalContext.current
+    val bitmap by produceState<ImageBitmap?>(initialValue = null, context, updatedAt) {
+        value = withContext(Dispatchers.IO) {
+            AppBackgroundStore.load(context)?.asImageBitmap()
+        }
+    }
+    Box(modifier.fillMaxSize().background(c.background)) {
+        val image = bitmap ?: return@Box
+        Image(
+            bitmap = image,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(c.background.copy(alpha = if (c.dark) 0.58f else 0.46f)),
+        )
     }
 }

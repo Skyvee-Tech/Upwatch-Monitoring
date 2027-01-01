@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
                     openMonitorId = openMonitorId,
                     onMonitorOpened = { openMonitorId = null },
                     backgroundId = settings.backgroundId,
+                    backgroundUpdatedAt = settings.backgroundUpdatedAt,
                     reduceEffects = settings.reduceEffects,
                 )
             }

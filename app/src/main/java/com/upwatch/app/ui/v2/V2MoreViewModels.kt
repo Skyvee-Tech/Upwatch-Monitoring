@@ -325,6 +325,7 @@ class V2AddEditMonitorViewModel @Inject constructor(
     private var originalMonitor: Monitor? = null
     private var existingMonitors: List<Monitor> = emptyList()
     private var testJob: Job? = null
+    private var intervalTouched = false
 
     init {
         val restored = savedStateHandle.get<Boolean>(KEY_INITIALIZED) == true
@@ -346,18 +347,20 @@ class V2AddEditMonitorViewModel @Inject constructor(
             _uiState.value = base.copy(isEditing = false, isLoading = false)
             savedStateHandle[KEY_INITIALIZED] = true
             revalidate()
-            applyDefaultInterval()
+            // persistForm menulis interval placeholder; default dari Pengaturan dibaca setelahnya.
+            applyDefaultInterval(apply = !restored)
             persistForm(_uiState.value)
         }
         observeGroups()
         observeExistingMonitors()
     }
 
-    private fun applyDefaultInterval() {
+    private fun applyDefaultInterval(apply: Boolean) {
+        if (!apply) return
         viewModelScope.launch {
             try {
                 val seconds = settingsStore.settings.first().defaultIntervalSeconds
-                if (!IntervalOptionsLogic.isValidSeconds(seconds) || savedStateHandle.get<Int>(KEY_INTERVAL_SECONDS) != null) return@launch
+                if (!IntervalOptionsLogic.isValidSeconds(seconds) || intervalTouched) return@launch
                 savedStateHandle[KEY_INTERVAL_SECONDS] = seconds
                 _uiState.value = _uiState.value.copy(intervalSeconds = seconds)
             } catch (e: CancellationException) {
@@ -401,6 +404,7 @@ class V2AddEditMonitorViewModel @Inject constructor(
 
     fun onIntervalChangeSeconds(seconds: Int) {
         if (!IntervalOptionsLogic.isValidSeconds(seconds)) return
+        intervalTouched = true
         savedStateHandle[KEY_INTERVAL_SECONDS] = seconds
         updateField { it.copy(intervalSeconds = seconds) }
     }

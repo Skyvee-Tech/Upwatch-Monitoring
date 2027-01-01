@@ -65,6 +65,7 @@ import com.upwatch.app.ui.v2.kit.BackTopBar
 import com.upwatch.app.ui.v2.kit.BrandWordmark
 import com.upwatch.app.ui.v2.kit.ConfirmDialog
 import com.upwatch.app.ui.v2.kit.FilterPill
+import com.upwatch.app.ui.v2.kit.GlassLevel
 import com.upwatch.app.ui.v2.kit.HomeSkeleton
 import com.upwatch.app.ui.v2.kit.Ic
 import com.upwatch.app.ui.v2.kit.LoadingCrossfade
@@ -77,7 +78,9 @@ import com.upwatch.app.ui.v2.kit.V2Card
 import com.upwatch.app.ui.v2.kit.alertColor
 import com.upwatch.app.ui.v2.kit.alertStatusLabel
 import com.upwatch.app.ui.v2.kit.formatClock
+import com.upwatch.app.ui.v2.kit.glassSurface
 import com.upwatch.app.ui.v2.kit.monitorIconForName
+import com.upwatch.app.ui.v2.kit.rememberTabContentBottomPadding
 import kotlinx.coroutines.delay
 
 /** Layar pembuka: tile logo, wordmark, tagline, lalu versi & kredit di bawah. */
@@ -177,6 +180,7 @@ internal fun HomeContent(
     onCheckAll: () -> Unit,
 ) {
     val c = MaterialTheme.upWatchColors
+    val bottomPadding = rememberTabContentBottomPadding()
     Column(modifier = Modifier.fillMaxSize()) {
         RootTopBar(unreadCount = unreadCount, onAdd = onAdd, onNotifications = onNotifications)
         Column(
@@ -184,7 +188,7 @@ internal fun HomeContent(
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
-                .padding(top = 8.dp, bottom = 112.dp),
+                .padding(top = 8.dp, bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             ScreenTitle(
@@ -245,9 +249,12 @@ internal fun HomeContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(c.errorContainer)
-                        .border(1.dp, c.errorBorder, RoundedCornerShape(16.dp))
+                        .glassSurface(
+                            GlassLevel.Glass,
+                            shape = RoundedCornerShape(16.dp),
+                            tint = c.errorContainer,
+                            border = c.errorBorder,
+                        )
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

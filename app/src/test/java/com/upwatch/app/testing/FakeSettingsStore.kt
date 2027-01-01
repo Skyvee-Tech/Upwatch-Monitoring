@@ -86,6 +86,10 @@ class FakeSettingsStore(initial: AppSettings = AppSettings()) : SettingsStore {
 
     override suspend fun setBackgroundId(id: String) = write { it.copy(backgroundId = id) }
 
+    override suspend fun setCustomBackground(timestamp: Long) = write {
+        it.copy(backgroundId = "custom", backgroundUpdatedAt = timestamp)
+    }
+
     override suspend fun setLauncherIconId(id: String) = write { it.copy(launcherIconId = id) }
 
     override suspend fun setReduceEffects(enabled: Boolean) = write { it.copy(reduceEffects = enabled) }

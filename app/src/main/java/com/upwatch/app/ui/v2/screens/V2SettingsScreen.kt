@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -77,6 +76,7 @@ import com.upwatch.app.ui.v2.kit.SettingRow
 import com.upwatch.app.ui.v2.kit.V2Card
 import com.upwatch.app.ui.v2.kit.V2Divider
 import com.upwatch.app.ui.v2.kit.V2Switch
+import com.upwatch.app.ui.v2.kit.rememberTabContentBottomPadding
 import kotlinx.coroutines.launch
 
 /** Callback layar Pengaturan; dipisah supaya konten bisa dipreview tanpa ViewModel. */
@@ -224,7 +224,13 @@ fun V2SettingsScreen(
                 modifier = Modifier.weight(1f),
             )
         }
-        SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        // Beri ruang untuk pill navigasi melayang agar pesan tidak tertutup.
+        SnackbarHost(
+            snackbar,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = rememberTabContentBottomPadding()),
+        )
     }
 
     if (showInterval) {
@@ -301,6 +307,7 @@ internal fun V2SettingsContent(
 ) {
     val c = MaterialTheme.upWatchColors
     val settings = state.settings
+    val bottomPadding = rememberTabContentBottomPadding()
     var languageExpanded by remember { mutableStateOf(true) }
     var advancedExpanded by remember { mutableStateOf(false) }
     val pushOn = settings.notifyOnDown || settings.notifyOnRecovery || settings.notifyOnSlow || settings.notifyOnSsl
@@ -310,7 +317,7 @@ internal fun V2SettingsContent(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
-            .padding(top = 8.dp, bottom = 112.dp),
+            .padding(top = 8.dp, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(

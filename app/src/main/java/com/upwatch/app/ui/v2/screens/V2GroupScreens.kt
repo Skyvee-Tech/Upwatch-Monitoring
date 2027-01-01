@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -62,6 +61,7 @@ import com.upwatch.app.ui.v2.kit.BackTopBar
 import com.upwatch.app.ui.v2.kit.Chevron
 import com.upwatch.app.ui.v2.kit.ConfirmDialog
 import com.upwatch.app.ui.v2.kit.DetailSkeleton
+import com.upwatch.app.ui.v2.kit.GlassLevel
 import com.upwatch.app.ui.v2.kit.GroupsSkeleton
 import com.upwatch.app.ui.v2.kit.Ic
 import com.upwatch.app.ui.v2.kit.LoadingCrossfade
@@ -78,10 +78,12 @@ import com.upwatch.app.ui.v2.kit.V2MenuItem
 import com.upwatch.app.ui.v2.kit.V2Modal
 import com.upwatch.app.ui.v2.kit.V2TextField
 import com.upwatch.app.ui.v2.kit.formatUptimeShort
+import com.upwatch.app.ui.v2.kit.glassSurface
 import com.upwatch.app.ui.v2.kit.groupIcon
 import com.upwatch.app.ui.v2.kit.lastCheckSummary
 import com.upwatch.app.ui.v2.kit.MonitorIconTile
 import com.upwatch.app.ui.v2.kit.monitorIcon
+import com.upwatch.app.ui.v2.kit.rememberTabContentBottomPadding
 
 internal val GroupIconChoices: List<Pair<String, ImageVector>> = listOf(
     "folder" to Ic.Folder,
@@ -117,7 +119,13 @@ fun V2GroupsScreen(
             onAddGroup = { showAddDialog = true },
             onCheckAll = viewModel::checkAll,
         )
-        SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        // Beri ruang untuk pill navigasi melayang agar pesan tidak tertutup.
+        SnackbarHost(
+            snackbar,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = rememberTabContentBottomPadding()),
+        )
     }
     if (showAddDialog) {
         GroupEditModal(
@@ -145,6 +153,7 @@ internal fun GroupsContent(
     onCheckAll: () -> Unit,
 ) {
     val c = MaterialTheme.upWatchColors
+    val bottomPadding = rememberTabContentBottomPadding()
     Column(Modifier.fillMaxSize()) {
         RootTopBar(unreadCount = unreadCount, onAdd = onAddMonitor, onNotifications = onNotifications)
         Column(
@@ -152,7 +161,7 @@ internal fun GroupsContent(
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
-                .padding(top = 8.dp, bottom = 112.dp),
+                .padding(top = 8.dp, bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text("Grup", style = AppText.headlineLg, color = c.onSurface)
@@ -206,9 +215,12 @@ internal fun GroupsContent(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(c.errorContainer)
-                            .border(1.dp, c.errorBorder, RoundedCornerShape(18.dp))
+                            .glassSurface(
+                                GlassLevel.Glass,
+                                shape = RoundedCornerShape(18.dp),
+                                tint = c.errorContainer,
+                                border = c.errorBorder,
+                            )
                             .padding(16.dp),
                         verticalAlignment = Alignment.Top,
                     ) {

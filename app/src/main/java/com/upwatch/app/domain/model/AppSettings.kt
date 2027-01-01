@@ -57,6 +57,8 @@ data class AppSettings(
     val bypassDnd: Boolean = false,
     // Tampilan: latar belakang bawaan, ikon launcher, dan efek visual.
     val backgroundId: String = "plain",
+    // Dinaikkan tiap foto latar kustom diganti supaya bitmap di-decode ulang.
+    val backgroundUpdatedAt: Long = 0L,
     val launcherIconId: String = "default",
     val reduceEffects: Boolean = false,
     // Cek DNS kustom (JSON array resolver {id,name,url}).

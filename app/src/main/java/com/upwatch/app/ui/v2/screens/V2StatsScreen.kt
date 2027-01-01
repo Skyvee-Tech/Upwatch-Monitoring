@@ -52,9 +52,16 @@ import com.upwatch.app.ui.v2.kit.formatDurationCompact
 import com.upwatch.app.ui.v2.kit.formatMsRounded
 import com.upwatch.app.ui.v2.kit.formatPercent1
 import com.upwatch.app.ui.v2.kit.formatUptimeShort
+import com.upwatch.app.ui.v2.kit.rememberTabContentBottomPadding
 import com.upwatch.app.ui.v2.kit.statusColor
 
 private val StatRanges = listOf(MonitorRange.HOURS_24, MonitorRange.DAYS_7, MonitorRange.DAYS_30)
+
+private fun rangePeriodLabel(range: MonitorRange): String = when (range) {
+    MonitorRange.DAYS_30 -> "30 hari"
+    MonitorRange.DAYS_7 -> "7 hari"
+    else -> "24 jam"
+}
 
 private fun formatDowntime(ms: Long): String {
     val totalMinutes = ms / 60_000L
@@ -75,6 +82,7 @@ fun V2StatsScreen(
 ) {
     val c = MaterialTheme.upWatchColors
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val bottomPadding = rememberTabContentBottomPadding()
     Column(modifier = Modifier.fillMaxSize()) {
         RootTopBar(unreadCount = unreadCount, onAdd = onAdd, onNotifications = onNotifications)
         Column(
@@ -82,7 +90,7 @@ fun V2StatsScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
-                .padding(top = 8.dp, bottom = 112.dp),
+                .padding(top = 8.dp, bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             ScreenTitle("Statistik")
@@ -110,7 +118,7 @@ fun V2StatsScreen(
                         color = c.onSurfaceMuted,
                         modifier = Modifier.padding(vertical = 24.dp),
                     )
-                    else -> StatsContent(data = data, downDurations = state.downDurations)
+                    else -> StatsContent(data = data, downDurations = state.downDurations, range = state.range)
                 }
             }
         }
@@ -118,7 +126,7 @@ fun V2StatsScreen(
 }
 
 @Composable
-private fun StatsContent(data: StatsData, downDurations: Map<Long, Long>) {
+private fun StatsContent(data: StatsData, downDurations: Map<Long, Long>, range: MonitorRange) {
     val c = MaterialTheme.upWatchColors
     val summary = data.summary
 
@@ -245,7 +253,7 @@ private fun StatsContent(data: StatsData, downDurations: Map<Long, Long>) {
     V2Card(padding = PaddingValues(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Pola Kegagalan (7x24)", style = AppText.titleMd, color = c.onSurface, modifier = Modifier.weight(1f))
-            Text("7 hari", style = AppText.labelSm, color = c.onSurfaceMuted)
+            Text("30 hari", style = AppText.labelSm, color = c.onSurfaceMuted)
         }
         Spacer(Modifier.height(12.dp))
         HeatmapChart(data = data.heatmap, modifier = Modifier.fillMaxWidth())
@@ -296,7 +304,7 @@ private fun StatsContent(data: StatsData, downDurations: Map<Long, Long>) {
     V2Card(padding = PaddingValues(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("3 Paling Sering Down", style = AppText.titleMd, color = c.onSurface, modifier = Modifier.weight(1f))
-            Text("7 hari", style = AppText.labelSm, color = c.onSurfaceMuted)
+            Text(rangePeriodLabel(range), style = AppText.labelSm, color = c.onSurfaceMuted)
         }
         Spacer(Modifier.height(8.dp))
         if (data.mostDownRanking.isEmpty()) {

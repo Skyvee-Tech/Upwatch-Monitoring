@@ -1,11 +1,13 @@
 package com.upwatch.app.ui.v2
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.upwatch.app.BuildConfig
 import com.upwatch.app.data.export.DataExportManager
 import com.upwatch.app.data.export.ExportOptions
+import com.upwatch.app.data.local.AppBackgroundStore
 import com.upwatch.app.data.prefs.SecretStore
 import com.upwatch.app.data.prefs.SettingsStore
 import com.upwatch.app.data.remote.UpdateCheckResult
@@ -370,6 +372,23 @@ class V2ThemeViewModel @Inject constructor(
     fun setColorBlindSafe(enabled: Boolean) = writeSetting { settingsStore.setColorBlindSafe(enabled) }
     fun setBackgroundId(id: String) = writeSetting { settingsStore.setBackgroundId(id) }
     fun setReduceEffects(enabled: Boolean) = writeSetting { settingsStore.setReduceEffects(enabled) }
+
+    /** Simpan foto galeri sebagai latar kustom (menimpa foto lama) lalu aktifkan. */
+    fun pickBackgroundPhoto(uri: Uri) {
+        viewModelScope.launch {
+            try {
+                if (!AppBackgroundStore.save(appContext, uri)) {
+                    _uiState.value = _uiState.value.copy(message = "Gagal membaca foto. Coba foto lain.")
+                    return@launch
+                }
+                settingsStore.setCustomBackground(System.currentTimeMillis())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.value = _uiState.value.copy(message = "Gagal menyimpan foto latar")
+            }
+        }
+    }
 
     fun setLauncherIcon(id: String) {
         viewModelScope.launch {

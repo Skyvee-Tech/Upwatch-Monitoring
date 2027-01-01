@@ -378,7 +378,7 @@ transisi:
 
 ### 10.1 Arah desain
 - **Flat minimalism**: border hairline 1dp, radius kartu 16-20dp, radius input/chip 12dp, tile ikon 44dp (radius 12dp), angka metrik pakai **monospace tabular-nums**.
-- **Tanpa**: glow, neon, gradient dekoratif, bayangan tebal, titik status berpendar, animasi denyut. Prinsipnya: **tenang saat sehat, tegas saat bermasalah**. Status selalu berupa **label teks + ikon**, tidak pernah hanya warna.
+- **Tanpa**: glow, neon, gradient dekoratif, bayangan tebal, titik status berpendar, animasi denyut. Prinsipnya: **tenang saat sehat, tegas saat bermasalah**. Status selalu berupa **label teks + ikon**, tidak pernah hanya warna. Pengecualian: permukaan kaca `GlassSurface` (tint tipis, rim/kilau, blur backdrop) mengikuti `docs/DESIGN-GLASS.md`; aturan itu menggantikan larangan gradien khusus untuk permukaan kaca.
 - **Tiga tema dengan paritas penuh**: Dark (standar), AMOLED (hitam pekat), Light. Setiap layar harus rapi di ketiganya. Warna aksen bisa diganti user (§11).
 - Dynamic color **mati** secara default.
 - Tipografi: **Inter** (UI) dan **JetBrains Mono** (angka, URL, ms) di `res/font`. Kalau tidak bisa diunduh, fallback font sistem dan catat di PROGRESS.md.

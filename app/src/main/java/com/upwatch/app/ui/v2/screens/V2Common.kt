@@ -1,7 +1,5 @@
 package com.upwatch.app.ui.v2.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.upwatch.app.domain.model.MonitorDisplayStatus
@@ -30,11 +27,13 @@ import com.upwatch.app.ui.theme.AppText
 import com.upwatch.app.ui.theme.upWatchColors
 import com.upwatch.app.ui.v2.HomeMonitorItem
 import com.upwatch.app.ui.v2.kit.DayBars
+import com.upwatch.app.ui.v2.kit.GlassLevel
 import com.upwatch.app.ui.v2.kit.Ic
 import com.upwatch.app.ui.v2.kit.IconTile
 import com.upwatch.app.ui.v2.kit.MonitorIconTile
 import com.upwatch.app.ui.v2.kit.MonitorStatusLine
 import com.upwatch.app.ui.v2.kit.V2Card
+import com.upwatch.app.ui.v2.kit.glassSurface
 import com.upwatch.app.ui.v2.kit.formatUptimeShort
 import com.upwatch.app.ui.v2.kit.lastCheckSummary
 
@@ -112,13 +111,10 @@ fun V2MonitorCard(
 /** Kartu berisi daftar baris dipisah hairline; padding luar nol. */
 @Composable
 fun V2ListCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val c = MaterialTheme.upWatchColors
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(c.surfaceContainer)
-            .border(1.dp, c.outline, RoundedCornerShape(18.dp)),
+            .glassSurface(GlassLevel.Solid, shape = RoundedCornerShape(18.dp)),
     ) {
         content()
     }

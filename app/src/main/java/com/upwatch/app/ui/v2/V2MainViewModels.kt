@@ -751,7 +751,7 @@ class V2StatsViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(V2StatsUiState())
     val uiState: StateFlow<V2StatsUiState> = _uiState.asStateFlow()
-    private var selectedRange = MonitorRange.DAYS_7
+    private var selectedRange = MonitorRange.HOURS_24
     private var loadJob: Job? = null
 
     init {

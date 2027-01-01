@@ -52,6 +52,7 @@ interface SettingsStore {
     suspend fun setWebhookHeaderName(name: String)
     suspend fun setBypassDnd(enabled: Boolean)
     suspend fun setBackgroundId(id: String)
+    suspend fun setCustomBackground(timestamp: Long)
     suspend fun setLauncherIconId(id: String)
     suspend fun setReduceEffects(enabled: Boolean)
     suspend fun setDnsResolversJson(json: String)
@@ -91,6 +92,7 @@ private val WEBHOOK_URL = stringPreferencesKey("webhook_url")
 private val WEBHOOK_HEADER_NAME = stringPreferencesKey("webhook_header_name")
 private val BYPASS_DND = booleanPreferencesKey("bypass_dnd")
 private val BACKGROUND_ID = stringPreferencesKey("background_id")
+private val BACKGROUND_PHOTO_AT = longPreferencesKey("background_photo_at")
 private val LAUNCHER_ICON_ID = stringPreferencesKey("launcher_icon_id")
 private val REDUCE_EFFECTS = booleanPreferencesKey("reduce_effects")
 private val DNS_RESOLVERS_JSON = stringPreferencesKey("dns_resolvers_json")
@@ -146,6 +148,7 @@ class PreferencesSettingsStore(private val dataStore: DataStore<Preferences>) : 
             webhookHeaderName = preferences[WEBHOOK_HEADER_NAME] ?: defaults.webhookHeaderName,
             bypassDnd = preferences[BYPASS_DND] ?: defaults.bypassDnd,
             backgroundId = preferences[BACKGROUND_ID] ?: defaults.backgroundId,
+            backgroundUpdatedAt = preferences[BACKGROUND_PHOTO_AT] ?: defaults.backgroundUpdatedAt,
             launcherIconId = preferences[LAUNCHER_ICON_ID] ?: defaults.launcherIconId,
             reduceEffects = preferences[REDUCE_EFFECTS] ?: defaults.reduceEffects,
             dnsResolversJson = preferences[DNS_RESOLVERS_JSON] ?: defaults.dnsResolversJson,
@@ -273,6 +276,13 @@ class PreferencesSettingsStore(private val dataStore: DataStore<Preferences>) : 
 
     override suspend fun setBackgroundId(id: String) {
         dataStore.edit { preferences -> preferences[BACKGROUND_ID] = id }
+    }
+
+    override suspend fun setCustomBackground(timestamp: Long) {
+        dataStore.edit { preferences ->
+            preferences[BACKGROUND_ID] = "custom"
+            preferences[BACKGROUND_PHOTO_AT] = timestamp
+        }
     }
 
     override suspend fun setLauncherIconId(id: String) {

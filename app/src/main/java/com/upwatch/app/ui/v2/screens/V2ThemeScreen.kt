@@ -1,6 +1,11 @@
 package com.upwatch.app.ui.v2.screens
 
+import android.app.ActivityManager
+import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,12 +52,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.upwatch.app.R
 import com.upwatch.app.domain.logic.ColorPickerLogic
+import com.upwatch.app.domain.logic.DevicePerformance
 import com.upwatch.app.domain.logic.HsvColor
 import com.upwatch.app.domain.model.AppBackgroundOption
 import com.upwatch.app.domain.model.LauncherIconOption
@@ -109,6 +119,10 @@ fun V2ThemeScreen(
     val snackbar = remember { SnackbarHostState() }
     var statusExpanded by remember { mutableStateOf(true) }
     var editingSlot by remember { mutableStateOf<StatusColorSlot?>(null) }
+    val lowSpecDevice = rememberLowSpecDevice()
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) viewModel.pickBackgroundPhoto(uri)
+    }
 
     V2SnackbarEffect(state.message, snackbar, viewModel::messageShown)
 
@@ -309,7 +323,7 @@ fun V2ThemeScreen(
                 // --- Latar belakang aplikasi ---
                 Text("Latar belakang aplikasi", style = AppText.titleMd, color = c.onSurface)
                 Text(
-                    "Pola bawaan mengikuti tema aktif (Terang, Gelap, AMOLED).",
+                    "Pola bawaan mengikuti tema aktif (Terang, Gelap, AMOLED), atau pakai foto dari galeri.",
                     style = AppText.labelSm,
                     color = c.onSurfaceMuted,
                 )
@@ -319,11 +333,35 @@ fun V2ThemeScreen(
                             BackgroundOptionCard(
                                 option = option,
                                 selected = settings.backgroundId == option.id,
-                                onClick = { viewModel.setBackgroundId(option.id) },
+                                backgroundUpdatedAt = settings.backgroundUpdatedAt,
+                                onClick = {
+                                    if (option == AppBackgroundOption.CUSTOM) photoPicker.launch("image/*")
+                                    else viewModel.setBackgroundId(option.id)
+                                },
                                 modifier = Modifier.weight(1f),
                             )
                         }
                         if (rowOptions.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+
+                // --- Efek visual (di atas pilihan ikon) ---
+                V2Card(padding = PaddingValues(vertical = 6.dp)) {
+                    ToggleRow(
+                        title = "Kurangi efek visual",
+                        subtitle = "Mematikan animasi shimmer, transisi layar, dan efek kaca.",
+                        checked = settings.reduceEffects,
+                        onCheckedChange = viewModel::setReduceEffects,
+                    )
+                    if (lowSpecDevice && !settings.reduceEffects) {
+                        V2Divider()
+                        Text(
+                            "Perangkat ini tergolong berspesifikasi rendah. Efek kaca dan animasi bisa terasa berat; " +
+                                "aktifkan Kurangi efek visual bila terasa lambat.",
+                            style = AppText.labelSm,
+                            color = c.statusSlow,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        )
                     }
                 }
 
@@ -347,12 +385,7 @@ fun V2ThemeScreen(
                                     .padding(horizontal = 16.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                IconTile(
-                                    icon = Ic.Shield,
-                                    tint = if (selected) c.primary else c.onSurfaceMuted,
-                                    size = 36.dp,
-                                    iconSize = 18.dp,
-                                )
+                                LauncherIconPreview(option = option)
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(option.label, style = AppText.titleMd, color = c.onSurface)
@@ -370,16 +403,6 @@ fun V2ThemeScreen(
                         }
                     }
                 }
-
-                // --- Efek visual ---
-                V2Card(padding = PaddingValues(vertical = 6.dp)) {
-                    ToggleRow(
-                        title = "Kurangi efek visual",
-                        subtitle = "Mematikan animasi shimmer dan transisi layar.",
-                        checked = settings.reduceEffects,
-                        onCheckedChange = viewModel::setReduceEffects,
-                    )
-                }
             }
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
@@ -393,6 +416,47 @@ fun V2ThemeScreen(
                 editingSlot = null
             },
             onDismiss = { editingSlot = null },
+        )
+    }
+}
+
+/** Deteksi sekali per layar apakah perangkat berisiko berat menjalankan efek kaca/animasi. */
+@Composable
+private fun rememberLowSpecDevice(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val info = ActivityManager.MemoryInfo()
+        am?.getMemoryInfo(info)
+        DevicePerformance.isLowSpec(
+            totalRamBytes = info.totalMem,
+            cpuCores = Runtime.getRuntime().availableProcessors(),
+            isLowRamDevice = am?.isLowRamDevice == true,
+        )
+    }
+}
+
+/** Pratinjau ikon launcher asli: latar + foreground adaptif sesuai resource tiap pilihan. */
+@Composable
+private fun LauncherIconPreview(option: LauncherIconOption, modifier: Modifier = Modifier) {
+    val (backgroundRes, foregroundRes) = when (option) {
+        LauncherIconOption.DEFAULT -> R.color.ic_launcher_background to R.drawable.ic_launcher_foreground
+        LauncherIconOption.MONOKROM -> R.color.ic_launcher_monokrom_background to R.drawable.ic_launcher_monochrome
+        LauncherIconOption.MERAH -> R.color.ic_launcher_merah_background to R.drawable.ic_launcher_monochrome
+        LauncherIconOption.SIAN -> R.color.ic_launcher_sian_background to R.drawable.ic_launcher_foreground_dark
+        LauncherIconOption.MALAM -> R.color.ic_launcher_malam_background to R.drawable.ic_launcher_foreground
+    }
+    Box(
+        modifier = modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(colorResource(backgroundRes)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(foregroundRes),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
         )
     }
 }
@@ -758,6 +822,7 @@ private fun ColorPickerPanel(
 private fun BackgroundOptionCard(
     option: AppBackgroundOption,
     selected: Boolean,
+    backgroundUpdatedAt: Long,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -780,7 +845,11 @@ private fun BackgroundOptionCard(
                 .clip(RoundedCornerShape(10.dp))
                 .border(1.dp, c.outline, RoundedCornerShape(10.dp)),
         ) {
-            AppBackground(backgroundId = option.id, modifier = Modifier.fillMaxSize())
+            AppBackground(
+                backgroundId = option.id,
+                modifier = Modifier.fillMaxSize(),
+                backgroundUpdatedAt = backgroundUpdatedAt,
+            )
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(

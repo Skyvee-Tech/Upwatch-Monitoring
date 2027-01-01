@@ -1,9 +1,9 @@
 package com.upwatch.app.ui.v2.kit
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.upwatch.app.ui.theme.upWatchColors
@@ -73,7 +74,11 @@ fun SkeletonBlock(
     Box(modifier.clip(shape).background(brush))
 }
 
-/** Transisi loading -> konten; instan saat efek visual dikurangi. */
+/**
+ * Transisi loading -> konten; instan saat efek visual dikurangi.
+ * Konten dibungkus Column (bukan Box/Crossfade) karena lambda konten berisi
+ * beberapa kartu bersaudara yang harus tetap bertumpuk vertikal di dalam scroll.
+ */
 @Composable
 fun LoadingCrossfade(
     loading: Boolean,
@@ -82,13 +87,18 @@ fun LoadingCrossfade(
     content: @Composable () -> Unit,
 ) {
     val reduce = LocalReduceEffects.current
-    Crossfade(
-        targetState = loading,
+    val alpha by animateFloatAsState(
+        targetValue = if (loading) 0f else 1f,
         animationSpec = tween(durationMillis = if (reduce) 0 else 220),
         label = "loadingCrossfade",
-        modifier = modifier,
-    ) { isLoading ->
-        if (isLoading) skeleton() else content()
+    )
+    if (loading) {
+        Box(modifier) { skeleton() }
+    } else {
+        Column(
+            modifier = modifier.graphicsLayer { this.alpha = alpha },
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) { content() }
     }
 }
 

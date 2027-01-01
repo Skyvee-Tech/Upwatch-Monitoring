@@ -121,6 +121,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -550,12 +551,17 @@ fun IconBoxButton(
 ) {
     val c = MaterialTheme.upWatchColors
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
+        val shape = RoundedCornerShape(12.dp)
+        val surface = if (containerColor != null || borderColor != null) {
+            Modifier.glassSurface(GlassLevel.Solid, shape = shape, tint = containerColor, border = borderColor)
+        } else {
+            Modifier.glassSurface(GlassLevel.Glass, shape = shape)
+        }
         Box(
             modifier = Modifier
                 .size(size)
-                .clip(RoundedCornerShape(12.dp))
-                .background(containerColor ?: c.surfaceContainer)
-                .border(1.dp, borderColor ?: c.outline, RoundedCornerShape(12.dp))
+                .clip(shape)
+                .then(surface)
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
@@ -684,12 +690,18 @@ fun IconTile(
     radius: Dp = 12.dp,
 ) {
     val c = MaterialTheme.upWatchColors
+    val shape = RoundedCornerShape(radius)
+    val surface = Modifier.glassSurface(
+        level = GlassLevel.Solid,
+        shape = shape,
+        tint = background ?: c.surfaceContainerHigh,
+        border = border,
+    )
     Box(
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(radius))
-            .background(background ?: c.surfaceContainerHigh)
-            .border(1.dp, border ?: c.outline, RoundedCornerShape(radius)),
+            .clip(shape)
+            .then(surface),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = tint ?: c.onSurfaceMuted, modifier = Modifier.size(iconSize))
@@ -706,12 +718,8 @@ fun V2Card(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val c = MaterialTheme.upWatchColors
     val shape = RoundedCornerShape(radius)
-    val base = modifier
-        .clip(shape)
-        .background(background ?: c.surfaceContainer)
-        .border(1.dp, border ?: c.outline, shape)
+    val base = modifier.glassSurface(GlassLevel.Solid, shape = shape, tint = background, border = border)
     Column(
         modifier = (if (onClick != null) base.clickable(onClick = onClick) else base).padding(padding),
         content = content,
@@ -730,11 +738,13 @@ fun PrimaryButton(
     val c = MaterialTheme.upWatchColors
     val bg = if (enabled) c.primary else c.primary.copy(alpha = 0.35f)
     val fg = if (enabled) c.onPrimary else c.onPrimary.copy(alpha = 0.75f)
+    val shape = RoundedCornerShape(12.dp)
     Row(
         modifier = modifier
             .heightIn(min = height)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(shape)
             .background(bg)
+            .border(1.dp, c.onPrimary.copy(alpha = if (enabled) 0.20f else 0.08f), shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.Center,
@@ -758,12 +768,11 @@ fun SecondaryButton(
     height: Dp = 48.dp,
 ) {
     val c = MaterialTheme.upWatchColors
+    val shape = RoundedCornerShape(12.dp)
     Row(
         modifier = modifier
             .heightIn(min = height)
-            .clip(RoundedCornerShape(12.dp))
-            .background(c.surfaceContainer)
-            .border(1.dp, c.outline, RoundedCornerShape(12.dp))
+            .glassSurface(GlassLevel.Glass, shape = shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.Center,
@@ -822,12 +831,16 @@ fun FilterPill(
 ) {
     val c = MaterialTheme.upWatchColors
     val shape = RoundedCornerShape(999.dp)
+    val surface = if (selected) {
+        Modifier.background(c.onSurface).border(1.dp, c.onSurface, shape)
+    } else {
+        Modifier.glassSurface(GlassLevel.Glass, shape = shape)
+    }
     Row(
         modifier = modifier
             .height(36.dp)
             .clip(shape)
-            .background(if (selected) c.onSurface else c.surfaceContainer)
-            .border(1.dp, if (selected) c.onSurface else c.outline, shape)
+            .then(surface)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -856,12 +869,16 @@ fun ChoicePill(
 ) {
     val c = MaterialTheme.upWatchColors
     val shape = RoundedCornerShape(999.dp)
+    val surface = if (selected) {
+        Modifier.background(c.onSurface).border(1.dp, c.onSurface, shape)
+    } else {
+        Modifier.glassSurface(GlassLevel.Glass, shape = shape)
+    }
     Box(
         modifier = modifier
             .heightIn(min = height)
             .clip(shape)
-            .background(if (selected) c.onSurface else c.surfaceContainer)
-            .border(1.dp, if (selected) c.onSurface else c.outline, shape)
+            .then(surface)
             .clickable(onClick = onClick)
             .padding(horizontal = horizontalPadding),
         contentAlignment = Alignment.Center,
@@ -879,12 +896,11 @@ fun RangeTabs(
     modifier: Modifier = Modifier,
 ) {
     val c = MaterialTheme.upWatchColors
+    val container = RoundedCornerShape(16.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(c.surfaceContainer)
-            .border(1.dp, c.outline, RoundedCornerShape(16.dp))
+            .glassSurface(GlassLevel.Glass, shape = container)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -920,12 +936,11 @@ fun AccentSegmented(
     leadingIcons: List<ImageVector?>? = null,
 ) {
     val c = MaterialTheme.upWatchColors
+    val container = RoundedCornerShape(16.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(c.surfaceContainer)
-            .border(1.dp, c.outline, RoundedCornerShape(16.dp))
+            .glassSurface(GlassLevel.Glass, shape = container)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -1287,8 +1302,11 @@ fun InfoNote(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(background ?: c.surfaceContainerHigh)
+            .glassSurface(
+                GlassLevel.Solid,
+                shape = RoundedCornerShape(12.dp),
+                tint = background ?: c.surfaceContainerHigh,
+            )
             .padding(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -1317,10 +1335,14 @@ fun V2Modal(
             val window = (view.parent as? DialogWindowProvider)?.window
             window?.setDimAmount(0f)
         }
+        val shape = RoundedCornerShape(20.dp)
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.72f))
+                .background(
+                    if (c.dark) c.surfaceContainer.copy(alpha = 0.72f)
+                    else c.onSurface.copy(alpha = 0.42f),
+                )
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -1328,21 +1350,28 @@ fun V2Modal(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Column(
+            GlassSurface(
+                level = GlassLevel.Glass,
                 modifier = Modifier
                     .padding(horizontal = 16.dp)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(c.surfaceContainer)
-                    .border(1.dp, c.outline, RoundedCornerShape(20.dp))
+                    .shadow(
+                        elevation = 24.dp,
+                        shape = shape,
+                        ambientColor = c.onSurface.copy(alpha = 0.35f),
+                        spotColor = c.onSurface.copy(alpha = 0.35f),
+                    )
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {},
-                    )
-                    .padding(20.dp),
-                content = content,
-            )
+                    ),
+                shape = shape,
+                tint = c.surfaceContainer,
+                border = c.outline,
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(20.dp), content = content)
+            }
         }
     }
 }

@@ -11,6 +11,7 @@ enum class AppBackgroundOption(
     GRID("grid", "Kisi", "Garis kisi halus"),
     WAVES("waves", "Ombak", "Gelombang bertumpuk"),
     DOTS("dots", "Titik", "Pola titik teratur"),
+    CUSTOM("custom", "Foto", "Pilih foto dari galeri"),
     ;
 
     companion object {
