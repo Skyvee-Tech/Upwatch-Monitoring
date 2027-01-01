@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/Skyvee-Tech/Upwatch-Monitoring/releases/latest">
-    <img src="docs/readme/badges.png" alt="Rilis v1.3.0 · Android 8.0+ · Kotlin 2.4 · Jetpack Compose · Local-first" height="36">
+    <img src="docs/readme/badges.png" alt="Rilis v1.4.0 · Android 8.0+ · Kotlin 2.4 · Jetpack Compose · Local-first" height="36">
   </a>
 </p>
 
@@ -65,8 +65,9 @@
 - **Warna dinamis** — ikuti warna wallpaper di Android 12+.
 - **8 aksen bawaan** - Merah, Cyan, Biru, Ungu, Hijau, Oranye, Pink, dan Monokrom; pemilih warna HSV/hex kustom dengan hue slider, input hex, dan maksimal 5 swatch tersimpan.
 - **Penjaga kontras** - aksen otomatis disesuaikan bila kontrasnya kurang, dengan pengaturan warna status terpisah.
-- **Latar belakang & ikon launcher** - 5 latar prosedural (Polos, Aurora, Kisi, Ombak, Titik) yang mengikuti tema, dan 5 pilihan ikon launcher (Default, Monokrom, Merah, Sian, Malam).
-- **Navigasi & animasi** - pill navigasi bawah bergaya kaca (MaterialGlass di Android 14+, fallback solid di bawahnya) yang bisa diketuk maupun digeser, transisi layar halus, dan skeleton loading; toggle "Kurangi efek visual" menonaktifkan animasi/shimmer.
+- **Latar belakang & ikon launcher** - 5 latar prosedural (Polos, Aurora, Kisi, Ombak, Titik) yang mengikuti tema, foto kustom dari galeri dengan scrim agar teks tetap terbaca, dan 5 pilihan ikon launcher (Default, Monokrom, Merah, Sian, Malam).
+- **Liquid Glass konsisten (Android 12+)** - permukaan kaca (dock, tombol top-bar, pill, banner, modal) memakai blur backdrop Haze mulai API 31 dengan tint, rim, dan kilau tipis; kartu konten tetap solid. Fallback seragam tanpa blur di bawah API 31; kaca otomatis solid saat latar Polos, "Kurangi efek visual", hemat baterai, atau kontras tinggi.
+- **Navigasi & animasi** - dock kaca mengambang yang bisa diketuk maupun digeser, transisi layar halus, dan skeleton loading; toggle "Kurangi efek visual" menonaktifkan animasi/shimmer sekaligus efek kaca.
 - **Tipografi** - Inter untuk teks, JetBrains Mono untuk angka, URL, dan data teknis.
 
 ### Data milikmu

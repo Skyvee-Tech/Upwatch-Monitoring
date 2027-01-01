@@ -560,3 +560,24 @@ Status: **selesai di kode, build, unit test, lint, dan verifikasi visual via Tin
 **Yang perlu lo pahami:**
 - **Kenapa kaca hanya untuk lapisan kontrol:** blur backdrop mahal di GPU kelas menengah dan jumlah kartu dalam daftar bisa banyak; kartu konten juga harus tetap terbaca di atas foto apa pun, jadi kartu `Solid`. Kontrol (dock, tombol top-bar, chip, banner, modal) jumlahnya sedikit dan menetap di atas latar — cukup untuk kesan kaca yang konsisten tanpa mengorbankan keterbacaan dan performa.
 - **Kenapa wajib satu komponen:** tanpa `GlassSurface`, tiap layar akan membuat tint/rim/fallback sendiri, perilaku API <31 jadi berbeda-beda, aturan "tanpa kaca di atas kaca" dan batas performa mustahil ditegakkan, dan penggantian mesin blur (Haze) harus diubah di banyak tempat. `GlassSurface` adalah satu-satunya tempat aturan level, blur, fallback, nesting, dan padding dock diterapkan.
+
+## Rilis v1.4.0 - Liquid Glass Android 12+, Latar Foto Kustom, dan Audit (1 Januari 2027)
+
+**Konteks:** rilis fitur setelah v1.3.0 di branch `main`: Liquid Glass konsisten Android 12+ (tanpa AGSL), latar foto kustom, audit pra-fase berikutnya, dan dokumen aturan desain kaca. Detail teknis ada di bagian "Liquid Glass Konsisten Android 12+" dan "Audit Implementasi Pra-Fase Berikutnya" di atas.
+
+**Yang dikerjakan:**
+- **Liquid Glass:** Haze 2.3.0 (`haze` + `haze-blur`) untuk blur backdrop aktif mulai API 31; `GlassPill.kt`/AGSL dihapus; `GlassSurface.kt` menjadi satu komponen dua level (`Glass`/`Solid`) dengan fallback `Translucent` di bawah API 31, larangan kaca di atas kaca, `rememberSystemGlassSuppression`, dan `rememberTabContentBottomPadding`. Semua komponen v2 memakai `GlassSurface`; tidak ada `Brush` permukaan di luar `GlassSurface.kt`.
+- **Latar belakang:** foto kustom dari galeri dengan scrim solid token; Aurora menjadi bola aksen statis; Ombak tanpa warna status; Polos mematikan kaca.
+- **Dokumentasi:** `docs/DESIGN-GLASS.md`, `docs/AUDIT-REPORT.md`, `docs/PRD.md` (§10.1 dikecualikan untuk permukaan kaca), `THIRD_PARTY_NOTICES.md` (MaterialGlass diganti Haze Apache-2.0), README + badge `v1.4.0` (`docs/readme/badges.png` diperbarui).
+- **Versi:** `1.4.0` (versionCode 140).
+
+**Verifikasi:**
+- `testDebugUnitTest`: 43 suite, 310 test, 0 gagal (termasuk 6 test `GlassSurfaceTest`).
+- `assembleDebug`: OK (27.260.204 byte). `assembleRelease`: OK dengan R8 + `lintVitalRelease` → `app-release.apk` 3.718.415 byte (1 Jan 2027 12.49); `aapt dump badging` mengonfirmasi versionCode 140, versionName 1.4.0.
+- Fallback Tinydroid API 30, toggle "Kurangi efek visual", dan latar Polos tercatat di bagian Liquid Glass di atas.
+
+**Belum terverifikasi / risiko:**
+- Blur Haze di API 31+ (termasuk sumber lintas jendela `V2Modal`) belum diuji di perangkat Android 12 fisik (tidak ada perangkat terhubung / system image API 31); fallback hanya diuji di Tinydroid API 30 (360x640).
+- Release APK masih ditandatangani debug keystore (shortcut lama di `app/build.gradle.kts`).
+- Kontrol foto kustom lanjutan (crop/blur/kecerahan/opasitas) dari audit belum ada; foto hanya `ContentScale.Crop` + scrim token.
+- Rilis GitHub: tag `v1.4.0`, aset `app-release.apk`.
