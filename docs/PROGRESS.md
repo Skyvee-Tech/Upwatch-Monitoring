@@ -623,8 +623,9 @@ Status: **selesai di kode, build, unit test, lint, dan verifikasi visual via Tin
 - `:app:assembleRelease` **BUILD SUCCESSFUL**; `app-release.apk` 3.755.791 byte, versionCode 151, versionName 1.5.1.
 - `apksigner verify --print-certs`: signer `CN=UpWatch, OU=Mobile, O=Skyvee Tech, C=ID`, bukan debug keystore.
 - GitHub Release `v1.5.1` terbit dengan aset `app-release.apk`; `releases/latest` mengembalikan `v1.5.1`.
-- Commit konfigurasi `ed11e86`, commit rilis `8f23745` di `feat/v2-flutter`.
+- Commit konfigurasi `ed11e86`, commit rilis `8f23745`, dokumentasi `11c2f6c` di `feat/v2-flutter`.
+- **Verifikasi perangkat (SM-A025F, Android 12, `R9RR104G2LD`):** v1.5.0 debug-signed di-uninstall (data lokal terhapus), `app-release.apk` v1.5.1 terpasang (`versionCode=151`, `versionName=1.5.1`, `firstInstallTime=2027-01-02 13:55:30`), aplikasi terbuka normal di Home tanpa crash, dan `run-as` menolak package (release non-debuggable).
 
 **Belum terverifikasi / risiko:**
-- Pemasangan di HP `R9RR104G2LD` tertunda karena perangkat tidak terdeteksi `adb` saat verifikasi (`adb devices` kosong). HP masih berisi v1.5.0 bertanda tangan debug; perlu uninstall sekali (menghapus data lokal) lalu install v1.5.1. Setelah itu update berikutnya memakai signature release yang sama.
 - `keystore/upwatch-release.jks` dan `keystore.properties` wajib di-backup; jika hilang, update untuk aplikasi yang sudah terpasang tidak bisa ditandatangani dengan kunci yang sama.
+- Setelah uninstall, data lokal pengguna (monitor, riwayat, pengaturan) kosong; perlu ditambahkan ulang.
