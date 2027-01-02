@@ -608,3 +608,23 @@ Status: **selesai di kode, build, unit test, lint, dan verifikasi visual via Tin
 - Cek otomatis memanggil GitHub API tiap aplikasi dibuka (tanpa throttle harian) agar popup selalu muncul saat reopen; saat offline state gagal dan bisa dicoba manual.
 - APK rilis masih ditandatangani debug keystore; pembaruan in-app hanya bisa dipasang jika tanda tangan APK baru sama dengan aplikasi yang terpasang (jika berbeda, pemasang Android akan menolak; perlu uninstall dulu).
 - Badge `docs/readme/badges.png` di README masih menampilkan v1.4.0.
+
+## Rilis v1.5.1 - Signing Release Keystore (2 Januari 2027)
+
+**Konteks:** mengganti signing release dari debug keystore ke release keystore sendiri agar APK layak distribusi dan update berkelanjutan.
+
+**Yang dikerjakan:**
+- Release keystore baru: `keystore/upwatch-release.jks` (alias `upwatch-release`, RSA 4096, PKCS12, berlaku sampai 20 Mei 2054), kredensial di `keystore.properties`; keduanya di-ignore Git (`.gitignore`).
+- `app/build.gradle.kts` membaca `keystore.properties` untuk `signingConfigs.release`; tanpa file itu APK release dibuat unsigned, bukan fallback ke debug key.
+- Versi naik ke `1.5.1` (versionCode 151); tidak ada perubahan kode aplikasi dari v1.5.0.
+- Sertifikat SHA-256: `0F:12:D4:1F:10:D0:90:EE:42:BC:F9:65:C1:E9:A8:BB:18:AF:C5:71:BC:E4:D1:0A:14:28:76:B0:4E:E4:12:90`.
+
+**Verifikasi:**
+- `:app:assembleRelease` **BUILD SUCCESSFUL**; `app-release.apk` 3.755.791 byte, versionCode 151, versionName 1.5.1.
+- `apksigner verify --print-certs`: signer `CN=UpWatch, OU=Mobile, O=Skyvee Tech, C=ID`, bukan debug keystore.
+- GitHub Release `v1.5.1` terbit dengan aset `app-release.apk`; `releases/latest` mengembalikan `v1.5.1`.
+- Commit konfigurasi `ed11e86`, commit rilis `8f23745` di `feat/v2-flutter`.
+
+**Belum terverifikasi / risiko:**
+- Pemasangan di HP `R9RR104G2LD` tertunda karena perangkat tidak terdeteksi `adb` saat verifikasi (`adb devices` kosong). HP masih berisi v1.5.0 bertanda tangan debug; perlu uninstall sekali (menghapus data lokal) lalu install v1.5.1. Setelah itu update berikutnya memakai signature release yang sama.
+- `keystore/upwatch-release.jks` dan `keystore.properties` wajib di-backup; jika hilang, update untuk aplikasi yang sudah terpasang tidak bisa ditandatangani dengan kunci yang sama.
