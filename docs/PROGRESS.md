@@ -581,3 +581,25 @@ Status: **selesai di kode, build, unit test, lint, dan verifikasi visual via Tin
 - Release APK masih ditandatangani debug keystore (shortcut lama di `app/build.gradle.kts`).
 - Kontrol foto kustom lanjutan (crop/blur/kecerahan/opasitas) dari audit belum ada; foto hanya `ContentScale.Crop` + scrim token.
 - Rilis GitHub: tag `v1.4.0`, aset `app-release.apk`.
+
+## Rilis v1.5.0 - Dock Terbaca, Opasitas Dock, dan Update Popup dengan Unduh In-App (2 Januari 2027)
+
+**Konteks:** kelanjutan native v2 di branch `feat/v2-flutter` setelah v1.4.0: perapian Liquid Glass/dock, teks mode terang di atas foto, opasitas dock, splash/tepi scroll, dan alur pembaruan aplikasi.
+
+**Yang dikerjakan:**
+- **Dock & tampilan:** `Opasitas dock` 30..100 tersimpan di DataStore (`nav_opacity`), isian kaca dibatasi lewat `controlledGlassFillAlpha` (terang 0.58..0.92, gelap 0.68..0.90, AMOLED 0.68..0.92), pil tab terpilih solid + border aksen, ikon/teks `onSurface`; arah geser dock diperbaiki (`dockDragDelta`) dan kapsul mengikuti jari. `SectionLabel`, footer, dan baris "Pengaturan lanjutan" dipindah ke `onSurface` agar terbaca di mode terang; judul "Pratinjau langsung" di Tema & Warna ikut `onSurface`.
+- **Splash & tepi scroll:** splash solid `c.background` ±2 detik lalu fade 420 ms; blur tepi scroll Haze hanya API 33+ lewat `scrollEdgeBlurAvailable`, API 31/32 memakai fade fallback.
+- **Pembaruan aplikasi:** `UpdateManager` global (`@Singleton`) memegang state cek/unduh; `V2RootViewModel` memanggil `check()` tiap aplikasi dibuka dan popup "Pembaruan Tersedia" tampil global setelah splash (bukan hanya di Pengaturan). Cek otomatis tidak lagi memakai batas harian agar popup muncul lagi saat aplikasi dibuka ulang setelah "Nanti Saja". Tombol Unduh mengunduh APK GitHub di dalam aplikasi (OkHttp streaming ke `cache/updates`, progress persen/ukuran/bar, bisa dibatalkan), lalu `FileProvider` + izin `REQUEST_INSTALL_PACKAGES` + alur izin sumber tidak dikenal membuka pemasang Android; tidak ada redirect browser. Jika rilis tidak punya aset `.apk`, muncul pesan gagal jujur. `UpdateInfo` menyimpan `apkUrl` aset APK.
+- **Test baru:** `UpdateCheckerTest` (3 kasus: parse aset APK, tanpa APK, versi sama) dan `UpdateManagerTest` (3 kasus: unduh file + progress, HTTP error membersihkan `.part`, batas fraksi progress).
+- **Versi:** `1.5.0` (versionCode 150).
+
+**Verifikasi:**
+- `.\gradlew.bat :app:testDebugUnitTest :app:assembleRelease`: **BUILD SUCCESSFUL**; 47 suite, 329 test, 0 gagal/error/skip.
+- `app-release.apk` 3.751.695 byte (2 Jan 2027 13.12), `aapt dump badging`: versionCode 150, versionName 1.5.0; `apksigner`: V2 ditandatangani debug keystore.
+- GitHub Release `v1.5.0` terbit dengan aset `app-release.apk`; `releases/latest` mengembalikan `v1.5.0` + URL aset.
+
+**Belum terverifikasi / risiko:**
+- HP Android 12 fisik (`R9RR104G2LD`) tidak terhubung saat verifikasi akhir (`adb devices` kosong), jadi popup update + progress unduh + pemasang Android belum diuji runtime di perangkat; baru terverifikasi lewat unit test, kompilasi release, dan build APK.
+- Cek otomatis memanggil GitHub API tiap aplikasi dibuka (tanpa throttle harian) agar popup selalu muncul saat reopen; saat offline state gagal dan bisa dicoba manual.
+- APK rilis masih ditandatangani debug keystore; pembaruan in-app hanya bisa dipasang jika tanda tangan APK baru sama dengan aplikasi yang terpasang (jika berbeda, pemasang Android akan menolak; perlu uninstall dulu).
+- Badge `docs/readme/badges.png` di README masih menampilkan v1.4.0.
