@@ -10,6 +10,9 @@
 .cxx
 *.keystore
 !debug.keystore
+*.jks
+/keystore/
+/keystore.properties
 .kotlin/
 /flutter/
 /android-ndk-r30/

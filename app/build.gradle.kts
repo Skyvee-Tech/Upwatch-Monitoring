@@ -1,9 +1,18 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     // AGP 9 sudah punya built-in Kotlin, jadi plugin kotlin-android tidak perlu lagi.
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+}
+
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        keystorePropertiesFile.inputStream().use { load(it) }
+    }
 }
 
 android {
@@ -29,14 +38,24 @@ android {
         buildConfigField("String", "UPDATE_REPO", "\"Skyvee-Tech/Upwatch-Monitoring\"")
     }
 
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             // R8 cuma aktif di release sesuai PRD §12.
             isMinifyEnabled = true
             isShrinkResources = true
-            // shortcut: release ditandatangani debug keystore biar bisa di-install buat tes lokal;
-            // ganti ke keystore rilis sendiri sebelum distribusi.
-            signingConfig = signingConfigs.getByName("debug")
+            // Tanpa keystore.properties, APK release dibuat unsigned (tidak memakai debug key).
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
