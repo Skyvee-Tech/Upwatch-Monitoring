@@ -597,9 +597,14 @@ Status: **selesai di kode, build, unit test, lint, dan verifikasi visual via Tin
 - `.\gradlew.bat :app:testDebugUnitTest :app:assembleRelease`: **BUILD SUCCESSFUL**; 47 suite, 329 test, 0 gagal/error/skip.
 - `app-release.apk` 3.751.695 byte (2 Jan 2027 13.12), `aapt dump badging`: versionCode 150, versionName 1.5.0; `apksigner`: V2 ditandatangani debug keystore.
 - GitHub Release `v1.5.0` terbit dengan aset `app-release.apk`; `releases/latest` mengembalikan `v1.5.0` + URL aset.
+- **Verifikasi perangkat (SM-A025F, Android 12, `R9RR104G2LD`):**
+  - Build uji versi 1.4.0 (versionCode 140) dipasang, lalu `am force-stop` + buka ulang: popup "Pembaruan Tersedia v1.5.0 · 3,8 MB" muncul otomatis setelah splash.
+  - Tap **Unduh**: progress in-app terlihat (persen/ukuran/bar), file `cache/updates/upwatch-1.5.0.apk` selesai 3.751.695 byte, lalu tombol berubah jadi "Instal Sekarang"; tidak ada redirect browser.
+  - Izin `REQUEST_INSTALL_PACKAGES` awalnya belum aktif: tap **Instal Sekarang** membuka Settings "Install unknown apps" (daftar aplikasi); setelah toggle UpWatch aktif, tap **Instal Sekarang** membuka pemasang Android (dialog "Do you want to update this app?"), lalu **Update** berhasil memasang release v1.5.0 (versionCode 150).
+  - Aplikasi hasil update terbuka normal di Home, tanpa popup pembaruan; `run-as` menolak package (menandakan build release terpasang).
 
 **Belum terverifikasi / risiko:**
-- HP Android 12 fisik (`R9RR104G2LD`) tidak terhubung saat verifikasi akhir (`adb devices` kosong), jadi popup update + progress unduh + pemasang Android belum diuji runtime di perangkat; baru terverifikasi lewat unit test, kompilasi release, dan build APK.
+- Alur izin sumber tidak dikenal di Samsung membuka daftar aplikasi (bukan layar khusus UpWatch), jadi pengguna perlu mengaktifkan toggle UpWatch lalu kembali dan menekan **Instal Sekarang** lagi.
 - Cek otomatis memanggil GitHub API tiap aplikasi dibuka (tanpa throttle harian) agar popup selalu muncul saat reopen; saat offline state gagal dan bisa dicoba manual.
 - APK rilis masih ditandatangani debug keystore; pembaruan in-app hanya bisa dipasang jika tanda tangan APK baru sama dengan aplikasi yang terpasang (jika berbeda, pemasang Android akan menolak; perlu uninstall dulu).
 - Badge `docs/readme/badges.png` di README masih menampilkan v1.4.0.
