@@ -3,6 +3,7 @@ package com.upwatch.app.testing
 import com.upwatch.app.data.prefs.SettingsStore
 import com.upwatch.app.domain.model.AppSettings
 import com.upwatch.app.domain.model.SecurityConfig
+import com.upwatch.app.domain.model.SettingsOptions
 import com.upwatch.app.domain.model.StatusColorSlot
 import com.upwatch.app.domain.model.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -93,6 +94,15 @@ class FakeSettingsStore(initial: AppSettings = AppSettings()) : SettingsStore {
     override suspend fun setLauncherIconId(id: String) = write { it.copy(launcherIconId = id) }
 
     override suspend fun setReduceEffects(enabled: Boolean) = write { it.copy(reduceEffects = enabled) }
+
+    override suspend fun setNavOpacity(percent: Int) = write {
+        it.copy(
+            navOpacityPercent = percent.coerceIn(
+                SettingsOptions.NAV_OPACITY_MIN,
+                SettingsOptions.NAV_OPACITY_MAX,
+            ),
+        )
+    }
 
     override suspend fun setDnsResolversJson(json: String) = write { it.copy(dnsResolversJson = json) }
 

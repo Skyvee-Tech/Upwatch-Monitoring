@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -66,6 +67,7 @@ import com.upwatch.app.domain.logic.DevicePerformance
 import com.upwatch.app.domain.logic.HsvColor
 import com.upwatch.app.domain.model.AppBackgroundOption
 import com.upwatch.app.domain.model.LauncherIconOption
+import com.upwatch.app.domain.model.SettingsOptions
 import com.upwatch.app.domain.model.StatusColorSlot
 import com.upwatch.app.domain.model.ThemeMode
 import com.upwatch.app.ui.theme.AccentPreset
@@ -86,6 +88,7 @@ import com.upwatch.app.ui.v2.kit.V2Divider
 import com.upwatch.app.ui.v2.kit.V2Modal
 import com.upwatch.app.ui.v2.kit.V2Switch
 import com.upwatch.app.ui.v2.kit.V2TextField
+import kotlin.math.roundToInt
 
 private val ThemeModeOptions = listOf("Sistem", "Terang", "Gelap")
 
@@ -119,6 +122,9 @@ fun V2ThemeScreen(
     val snackbar = remember { SnackbarHostState() }
     var statusExpanded by remember { mutableStateOf(true) }
     var editingSlot by remember { mutableStateOf<StatusColorSlot?>(null) }
+    var navOpacityDraft by remember(settings.navOpacityPercent) {
+        mutableStateOf(settings.navOpacityPercent.toFloat())
+    }
     val lowSpecDevice = rememberLowSpecDevice()
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) viewModel.pickBackgroundPhoto(uri)
@@ -138,7 +144,7 @@ fun V2ThemeScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 ThemePreviewCard()
-                Text("Pratinjau langsung", style = AppText.labelMd, color = c.onSurfaceMuted)
+                Text("Pratinjau langsung", style = AppText.labelMd, color = c.onSurface)
 
                 Text("Mode tema", style = AppText.titleMd, color = c.onSurface)
                 AccentSegmented(
@@ -342,6 +348,47 @@ fun V2ThemeScreen(
                             )
                         }
                         if (rowOptions.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+
+                // --- Opasitas dock bawah ---
+                Text("Opasitas dock", style = AppText.titleMd, color = c.onSurface)
+                Text(
+                    "Atur seberapa tembus pandang latar dock navigasi bawah.",
+                    style = AppText.labelSm,
+                    color = c.onSurfaceMuted,
+                )
+                V2Card(padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "Tingkat opasitas",
+                                style = AppText.bodyMd,
+                                color = c.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                "${navOpacityDraft.roundToInt()}%",
+                                style = AppText.labelMd,
+                                color = c.primary,
+                            )
+                        }
+                        Slider(
+                            value = navOpacityDraft,
+                            onValueChange = { navOpacityDraft = it },
+                            onValueChangeFinished = {
+                                viewModel.setNavOpacity(navOpacityDraft.roundToInt())
+                            },
+                            valueRange = SettingsOptions.NAV_OPACITY_MIN.toFloat()..SettingsOptions.NAV_OPACITY_MAX.toFloat(),
+                        )
+                        Text(
+                            "Makin rendah makin transparan, seperti kaca.",
+                            style = AppText.labelSm,
+                            color = c.onSurfaceMuted,
+                        )
                     }
                 }
 

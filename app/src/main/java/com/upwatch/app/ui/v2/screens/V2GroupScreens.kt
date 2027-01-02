@@ -70,7 +70,6 @@ import com.upwatch.app.ui.v2.kit.IconTile
 import com.upwatch.app.ui.v2.kit.MonitorStatusLine
 import com.upwatch.app.ui.v2.kit.ModalHeader
 import com.upwatch.app.ui.v2.kit.PrimaryButton
-import com.upwatch.app.ui.v2.kit.RootTopBar
 import com.upwatch.app.ui.v2.kit.SecondaryButton
 import com.upwatch.app.ui.v2.kit.V2Card
 import com.upwatch.app.ui.v2.kit.V2DropdownMenu
@@ -100,9 +99,6 @@ internal val GroupIconChoices: List<Pair<String, ImageVector>> = listOf(
 /** Tab Grup: grid 2 kolom, kartu PC penuh, tambah grup, dan banner cek massal. */
 @Composable
 fun V2GroupsScreen(
-    unreadCount: Int,
-    onAddMonitor: () -> Unit,
-    onNotifications: () -> Unit,
     onGroupClick: (Long) -> Unit,
     viewModel: V2GroupsViewModel = hiltViewModel(),
 ) {
@@ -112,9 +108,6 @@ fun V2GroupsScreen(
     Box(Modifier.fillMaxSize()) {
         GroupsContent(
             state = state,
-            unreadCount = unreadCount,
-            onAddMonitor = onAddMonitor,
-            onNotifications = onNotifications,
             onGroupClick = onGroupClick,
             onAddGroup = { showAddDialog = true },
             onCheckAll = viewModel::checkAll,
@@ -145,9 +138,6 @@ fun V2GroupsScreen(
 @Composable
 internal fun GroupsContent(
     state: V2GroupsUiState,
-    unreadCount: Int,
-    onAddMonitor: () -> Unit,
-    onNotifications: () -> Unit,
     onGroupClick: (Long) -> Unit,
     onAddGroup: () -> Unit,
     onCheckAll: () -> Unit,
@@ -155,7 +145,6 @@ internal fun GroupsContent(
     val c = MaterialTheme.upWatchColors
     val bottomPadding = rememberTabContentBottomPadding()
     Column(Modifier.fillMaxSize()) {
-        RootTopBar(unreadCount = unreadCount, onAdd = onAddMonitor, onNotifications = onNotifications)
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -668,9 +657,6 @@ private fun GroupsPreview() {
                 totalMonitors = 23,
                 problemMonitors = 1,
             ),
-            unreadCount = 0,
-            onAddMonitor = {},
-            onNotifications = {},
             onGroupClick = {},
             onAddGroup = {},
             onCheckAll = {},

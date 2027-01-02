@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
                     backgroundId = settings.backgroundId,
                     backgroundUpdatedAt = settings.backgroundUpdatedAt,
                     reduceEffects = settings.reduceEffects,
+                    navOpacityPercent = settings.navOpacityPercent,
                 )
             }
         }

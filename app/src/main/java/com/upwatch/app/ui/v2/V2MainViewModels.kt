@@ -79,10 +79,25 @@ internal suspend fun checkMonitorsConcurrently(
 class V2RootViewModel @Inject constructor(
     repository: MonitorRepository,
     liveModeController: com.upwatch.app.core.live.LiveModeController,
+    private val updateManager: UpdateManager,
 ) : ViewModel() {
     val unreadCount: StateFlow<Int> = repository.observeUnreadAlertCount()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
     val isLive: StateFlow<Boolean> = liveModeController.isLive
+
+    val updateState: StateFlow<UpdateUiState> = updateManager.state
+    val updateDownloadState: StateFlow<UpdateDownloadState> = updateManager.downloadState
+    val updatePromptVisible: StateFlow<Boolean> = updateManager.promptVisible
+
+    init {
+        // Cek tiap aplikasi dibuka supaya popup update muncul lagi setelah aplikasi ditutup.
+        updateManager.check()
+    }
+
+    fun dismissUpdatePrompt() = updateManager.dismissPrompt()
+    fun downloadUpdate() = updateManager.startDownload()
+    fun cancelUpdateDownload() = updateManager.cancelDownload()
+    fun installUpdate(context: android.content.Context): InstallOutcome = updateManager.install(context)
 }
 
 // ---------------------------------------------------------------------------

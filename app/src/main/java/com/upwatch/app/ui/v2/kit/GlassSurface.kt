@@ -177,6 +177,7 @@ internal fun Modifier.glassSurface(
     shape: Shape,
     tint: Color? = null,
     border: Color? = null,
+    fillAlphaScale: Float? = null,
 ): Modifier {
     val c = MaterialTheme.upWatchColors
     val hazeState = LocalHazeState.current
@@ -193,19 +194,25 @@ internal fun Modifier.glassSurface(
         GlassRendering.Solid -> c.surfaceContainer
         GlassRendering.Blur, GlassRendering.Translucent -> c.surfaceContainerHigh
     }
+    val fillScale = fillAlphaScale?.coerceIn(0f, 1f)
     val paint = GlassPaint(
         dark = c.dark,
         amoled = c.amoled,
         base = base,
         rim = border ?: c.outline,
         sheen = sheen,
+        fillAlphaScale = fillScale,
     )
+    // Opasitas permukaan ikut menipiskan lapisan blur Haze, bukan cuma tint.
+    val scaledBlurStyle = remember(blurStyle, fillScale) {
+        if (fillScale == null || fillScale >= 1f) blurStyle else blurStyle.then { alpha(fillScale) }
+    }
     return when (rendering) {
         GlassRendering.Blur -> {
             clip(shape)
                 .hazeBlur(
                     input = HazeInput.Sources(checkNotNull(hazeState)),
-                    style = blurStyle,
+                    style = scaledBlurStyle,
                     performanceMode = HazePerformanceMode.Balanced,
                 )
                 .drawBehind { drawGlass(shape, paint, rendering) }
@@ -222,16 +229,37 @@ private class GlassPaint(
     val base: Color,
     val rim: Color,
     val sheen: Color,
+    val fillAlphaScale: Float?,
 )
+
+/**
+ * Opasitas isian saat [fillAlphaScale] diisi pemanggil (mis. slider opasitas dock).
+ * Dipetakan ke rentang yang menjaga kontras teks di atas foto latar apa pun, sementara
+ * `null` tetap memakai tingkat kaca bawaan per jenis rendering.
+ */
+internal fun controlledGlassFillAlpha(dark: Boolean, amoled: Boolean, fillAlphaScale: Float): Float {
+    val scale = fillAlphaScale.coerceIn(0f, 1f)
+    val min = if (dark) 0.68f else 0.58f
+    val max = when {
+        amoled -> 0.92f
+        dark -> 0.90f
+        else -> 0.92f
+    }
+    return min + (max - min) * scale
+}
 
 private fun DrawScope.drawGlass(shape: Shape, p: GlassPaint, rendering: GlassRendering) {
     val outline = shape.createOutline(size, layoutDirection, this)
+    val layerScale = p.fillAlphaScale ?: 1f
     when (rendering) {
         GlassRendering.Solid -> {
-            drawOutline(outline = outline, color = p.base)
+            val solidAlpha = p.fillAlphaScale?.let {
+                controlledGlassFillAlpha(p.dark, p.amoled, it)
+            } ?: p.base.alpha
+            drawOutline(outline = outline, color = p.base.copy(alpha = solidAlpha))
             val topEdge = Brush.horizontalGradient(
                 colors = listOf(
-                    p.sheen.copy(alpha = if (p.dark) 0.16f else 0.60f),
+                    p.sheen.copy(alpha = (if (p.dark) 0.16f else 0.60f) * layerScale),
                     Color.Transparent,
                 ),
                 startX = 0f,
@@ -243,10 +271,16 @@ private fun DrawScope.drawGlass(shape: Shape, p: GlassPaint, rendering: GlassRen
                 end = Offset(size.width * 0.94f, 0.5.dp.toPx()),
                 strokeWidth = 1.dp.toPx(),
             )
-            drawOutline(outline = outline, color = p.rim, style = Stroke(width = 1.dp.toPx()))
+            drawOutline(
+                outline = outline,
+                color = p.rim.copy(alpha = p.rim.alpha * layerScale),
+                style = Stroke(width = 1.dp.toPx()),
+            )
         }
         GlassRendering.Blur, GlassRendering.Translucent -> {
-            val fillAlpha = if (rendering == GlassRendering.Blur) {
+            val fillAlpha = p.fillAlphaScale?.let {
+                controlledGlassFillAlpha(p.dark, p.amoled, it)
+            } ?: if (rendering == GlassRendering.Blur) {
                 when {
                     p.amoled -> 0.42f
                     p.dark -> 0.34f
@@ -264,7 +298,7 @@ private fun DrawScope.drawGlass(shape: Shape, p: GlassPaint, rendering: GlassRen
             drawRect(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        p.sheen.copy(alpha = if (p.dark) 0.10f else 0.42f),
+                        p.sheen.copy(alpha = (if (p.dark) 0.10f else 0.42f) * layerScale),
                         Color.Transparent,
                     ),
                     startY = 0f,
@@ -276,7 +310,7 @@ private fun DrawScope.drawGlass(shape: Shape, p: GlassPaint, rendering: GlassRen
                 outline = outline,
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        p.sheen.copy(alpha = if (p.dark) 0.42f else 0.90f),
+                        p.sheen.copy(alpha = (if (p.dark) 0.42f else 0.90f) * layerScale),
                         Color.Transparent,
                     ),
                     start = Offset.Zero,
@@ -299,12 +333,19 @@ fun GlassSurface(
     shape: Shape = RoundedCornerShape(18.dp),
     tint: Color? = null,
     border: Color? = null,
+    fillAlphaScale: Float? = null,
     contentAlignment: Alignment = Alignment.TopStart,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val nested = LocalInGlassSurface.current
     // Hitung modifier di luar provider supaya permukaan ini membaca nesting milik induknya, bukan dirinya sendiri.
-    val surfaceModifier = modifier.glassSurface(level = level, shape = shape, tint = tint, border = border)
+    val surfaceModifier = modifier.glassSurface(
+        level = level,
+        shape = shape,
+        tint = tint,
+        border = border,
+        fillAlphaScale = fillAlphaScale,
+    )
     CompositionLocalProvider(LocalInGlassSurface provides (nested || level == GlassLevel.Glass)) {
         Box(
             modifier = surfaceModifier,

@@ -602,6 +602,7 @@ fun RootTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .scrollEdgeEffect(ScrollEdge.Top)
             .statusBarsPadding()
             .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -656,6 +657,7 @@ fun BackTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .scrollEdgeEffect(ScrollEdge.Top)
             .statusBarsPadding()
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -817,7 +819,8 @@ fun V2Divider(modifier: Modifier = Modifier, color: Color? = null) {
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     val c = MaterialTheme.upWatchColors
-    Text(text, style = AppText.labelMd, color = c.onSurfaceMuted, modifier = modifier)
+    // Label bagian tampil langsung di atas latar (bisa foto), jadi pakai tinta penuh agar terbaca di mode terang.
+    Text(text, style = AppText.labelMd, color = c.onSurface, modifier = modifier)
 }
 
 /** Chip filter dengan angka (Semua 6, Down 1, ...). */

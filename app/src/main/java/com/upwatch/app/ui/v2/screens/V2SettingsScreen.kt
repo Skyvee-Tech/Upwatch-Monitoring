@@ -69,7 +69,6 @@ import com.upwatch.app.ui.v2.kit.Ic
 import com.upwatch.app.ui.v2.kit.IconBoxButton
 import com.upwatch.app.ui.v2.kit.IconTile
 import com.upwatch.app.ui.v2.kit.PrimaryButton
-import com.upwatch.app.ui.v2.kit.RootTopBar
 import com.upwatch.app.ui.v2.kit.SecondaryButton
 import com.upwatch.app.ui.v2.kit.SectionLabel
 import com.upwatch.app.ui.v2.kit.SettingRow
@@ -110,9 +109,6 @@ internal data class SettingsCallbacks(
 /** Tab Pengaturan + 4 Flying Card (Interval, Ekspor, Tentang, Pembaruan). */
 @Composable
 fun V2SettingsScreen(
-    unreadCount: Int,
-    onAdd: () -> Unit,
-    onNotifications: () -> Unit,
     onTheme: () -> Unit,
     onChannels: () -> Unit,
     onSecurity: () -> Unit,
@@ -128,7 +124,6 @@ fun V2SettingsScreen(
     var showInterval by remember { mutableStateOf(false) }
     var showExport by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
-    var showUpdate by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
     var manualCheck by remember { mutableStateOf(false) }
 
@@ -147,7 +142,6 @@ fun V2SettingsScreen(
         if (manualCheck) {
             when (update) {
                 is UpdateUiState.Available -> {
-                    showUpdate = true
                     manualCheck = false
                 }
                 UpdateUiState.UpToDate -> {
@@ -185,11 +179,11 @@ fun V2SettingsScreen(
         onCheckUpdate = {
             val current = state.updateState
             when (current) {
-                is UpdateUiState.Available -> showUpdate = true
+                is UpdateUiState.Available -> viewModel.showUpdatePrompt()
                 UpdateUiState.Checking -> Unit
                 else -> {
                     manualCheck = true
-                    viewModel.checkUpdate(manual = true)
+                    viewModel.checkUpdate()
                 }
             }
         },
@@ -216,14 +210,11 @@ fun V2SettingsScreen(
     )
 
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            RootTopBar(unreadCount = unreadCount, onAdd = onAdd, onNotifications = onNotifications)
-            V2SettingsContent(
-                state = state,
-                callbacks = callbacks,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        V2SettingsContent(
+            state = state,
+            callbacks = callbacks,
+            modifier = Modifier.fillMaxSize(),
+        )
         // Beri ruang untuk pill navigasi melayang agar pesan tidak tertutup.
         SnackbarHost(
             snackbar,
@@ -268,22 +259,6 @@ fun V2SettingsScreen(
             releaseNotes = (state.updateState as? UpdateUiState.Available)?.info?.releaseNotes.orEmpty(),
             onDismiss = { showAbout = false },
         )
-    }
-    if (showUpdate) {
-        val update = state.updateState
-        if (update is UpdateUiState.Available) {
-            UpdateAvailableModal(
-                info = update.info,
-                onDismiss = { showUpdate = false },
-                onOpenRelease = {
-                    if (openBrowser(context, update.info.downloadUrl)) {
-                        showUpdate = false
-                    } else {
-                        scope.launch { snackbar.showSnackbar("Tidak bisa membuka halaman rilis di browser") }
-                    }
-                },
-            )
-        }
     }
     if (showClearConfirm) {
         ConfirmDialog(
@@ -438,7 +413,7 @@ internal fun V2SettingsContent(
         Text(
             "Build by Skyvee Tech",
             style = AppText.labelMd,
-            color = c.onSurfaceMuted,
+            color = c.onSurface,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp),
         )
@@ -453,14 +428,14 @@ internal fun V2SettingsContent(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Ic.Tune, contentDescription = null, tint = c.onSurfaceMuted, modifier = Modifier.size(16.dp))
+            Icon(Ic.Tune, contentDescription = null, tint = c.onSurface, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Pengaturan lanjutan", style = AppText.labelMd, color = c.onSurfaceMuted)
+            Text("Pengaturan lanjutan", style = AppText.labelMd, color = c.onSurface)
             Spacer(Modifier.width(2.dp))
             Icon(
                 if (advancedExpanded) Ic.ExpandLess else Ic.ExpandMore,
                 contentDescription = null,
-                tint = c.onSurfaceMuted,
+                tint = c.onSurface,
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -705,11 +680,6 @@ private fun openBatterySettings(context: Context) {
     for (intent in candidates) {
         if (runCatching { context.startActivity(intent) }.isSuccess) return
     }
-}
-
-private fun openBrowser(context: Context, url: String): Boolean {
-    if (url.isBlank()) return false
-    return runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }.isSuccess
 }
 
 @ThemePreviews

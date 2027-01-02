@@ -20,6 +20,8 @@ object SettingsOptions {
     val DefaultIntervalMinutes: List<Int> = listOf(15, 30, 60, 180)
     val LiveModeIntervalSec: List<Int> = listOf(30, 60)
     val RetentionDays: List<Int> = listOf(7, 14, 30, 90)
+    const val NAV_OPACITY_MIN = 30
+    const val NAV_OPACITY_MAX = 100
 }
 
 /** Semua setting aplikasi PRD §6; default mengikuti PRD. */
@@ -61,6 +63,8 @@ data class AppSettings(
     val backgroundUpdatedAt: Long = 0L,
     val launcherIconId: String = "default",
     val reduceEffects: Boolean = false,
+    // 30..100; hanya memengaruhi isian kaca pada dock navigasi bawah.
+    val navOpacityPercent: Int = 100,
     // Cek DNS kustom (JSON array resolver {id,name,url}).
     val dnsResolversJson: String = "",
     // Lain-lain.

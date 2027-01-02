@@ -55,6 +55,7 @@ interface SettingsStore {
     suspend fun setCustomBackground(timestamp: Long)
     suspend fun setLauncherIconId(id: String)
     suspend fun setReduceEffects(enabled: Boolean)
+    suspend fun setNavOpacity(percent: Int)
     suspend fun setDnsResolversJson(json: String)
     suspend fun setLastUpdateCheckAt(timestamp: Long)
 
@@ -95,6 +96,7 @@ private val BACKGROUND_ID = stringPreferencesKey("background_id")
 private val BACKGROUND_PHOTO_AT = longPreferencesKey("background_photo_at")
 private val LAUNCHER_ICON_ID = stringPreferencesKey("launcher_icon_id")
 private val REDUCE_EFFECTS = booleanPreferencesKey("reduce_effects")
+private val NAV_OPACITY = intPreferencesKey("nav_opacity")
 private val DNS_RESOLVERS_JSON = stringPreferencesKey("dns_resolvers_json")
 private val LAST_UPDATE_CHECK_AT = longPreferencesKey("last_update_check_at")
 private val SECURITY_CONFIG = stringPreferencesKey("security_config")
@@ -151,6 +153,8 @@ class PreferencesSettingsStore(private val dataStore: DataStore<Preferences>) : 
             backgroundUpdatedAt = preferences[BACKGROUND_PHOTO_AT] ?: defaults.backgroundUpdatedAt,
             launcherIconId = preferences[LAUNCHER_ICON_ID] ?: defaults.launcherIconId,
             reduceEffects = preferences[REDUCE_EFFECTS] ?: defaults.reduceEffects,
+            navOpacityPercent = (preferences[NAV_OPACITY] ?: defaults.navOpacityPercent)
+                .coerceIn(SettingsOptions.NAV_OPACITY_MIN, SettingsOptions.NAV_OPACITY_MAX),
             dnsResolversJson = preferences[DNS_RESOLVERS_JSON] ?: defaults.dnsResolversJson,
             lastUpdateCheckAt = preferences[LAST_UPDATE_CHECK_AT] ?: defaults.lastUpdateCheckAt,
             securityConfig = SecurityConfigJson.decode(preferences[SECURITY_CONFIG]),
@@ -291,6 +295,15 @@ class PreferencesSettingsStore(private val dataStore: DataStore<Preferences>) : 
 
     override suspend fun setReduceEffects(enabled: Boolean) {
         dataStore.edit { preferences -> preferences[REDUCE_EFFECTS] = enabled }
+    }
+
+    override suspend fun setNavOpacity(percent: Int) {
+        dataStore.edit { preferences ->
+            preferences[NAV_OPACITY] = percent.coerceIn(
+                SettingsOptions.NAV_OPACITY_MIN,
+                SettingsOptions.NAV_OPACITY_MAX,
+            )
+        }
     }
 
     override suspend fun setDnsResolversJson(json: String) {

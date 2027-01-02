@@ -1,9 +1,9 @@
 package com.upwatch.app.ui.v2
 
 import android.net.Uri
+import android.os.Build
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -46,10 +46,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import kotlin.math.ceil
@@ -65,6 +68,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.upwatch.app.domain.model.AppBackgroundOption
+import com.upwatch.app.domain.model.SettingsOptions
 import com.upwatch.app.ui.theme.AppText
 import com.upwatch.app.ui.theme.upWatchColors
 import com.upwatch.app.ui.v2.kit.AppBackground
@@ -72,13 +76,19 @@ import com.upwatch.app.ui.v2.kit.DockEdgePadding
 import com.upwatch.app.ui.v2.kit.DockHeight
 import com.upwatch.app.ui.v2.kit.GlassLevel
 import com.upwatch.app.ui.v2.kit.GlassSurface
+import com.upwatch.app.ui.v2.kit.HazeBackgroundSourceKey
+import com.upwatch.app.ui.v2.kit.HazeContentSourceKey
 import com.upwatch.app.ui.v2.kit.Ic
 import com.upwatch.app.ui.v2.kit.LocalGlassBlurStyle
 import com.upwatch.app.ui.v2.kit.LocalGlassEffectsEnabled
 import com.upwatch.app.ui.v2.kit.LocalHazeState
 import com.upwatch.app.ui.v2.kit.LocalReduceEffects
+import com.upwatch.app.ui.v2.kit.RootTopBar
+import com.upwatch.app.ui.v2.kit.ScrollEdgeBottomStrip
 import com.upwatch.app.ui.v2.kit.rememberGlassBlurStyle
 import com.upwatch.app.ui.v2.kit.rememberSystemGlassSuppression
+import com.upwatch.app.ui.v2.kit.rememberTabContentBottomPadding
+import com.upwatch.app.ui.v2.kit.scrollEdgeBlurAvailable
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import com.upwatch.app.ui.v2.screens.V2AddEditMonitorScreen
@@ -99,6 +109,9 @@ import com.upwatch.app.ui.v2.screens.V2StatsScreen
 import com.upwatch.app.ui.v2.screens.V2ThemeScreen
 import com.upwatch.app.ui.v2.screens.V2TracerouteScreen
 import com.upwatch.app.ui.v2.screens.V2TrafficAnalysisScreen
+import com.upwatch.app.ui.v2.screens.UpdateAvailableModal
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 
 private const val ROUTE_SPLASH = "splash"
@@ -131,6 +144,7 @@ private val EnterEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 private val ExitEasing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 private const val ENTER_MS = 340
 private const val EXIT_MS = 240
+private const val SPLASH_FADE_MS = 420
 
 /** Navigasi utama v2: 4 tab dalam pager horizontal + pill kaca melayang, plus rute detail & alat. */
 @Composable
@@ -140,12 +154,17 @@ fun V2NavApp(
     backgroundId: String = "plain",
     backgroundUpdatedAt: Long = 0L,
     reduceEffects: Boolean = false,
+    navOpacityPercent: Int = SettingsOptions.NAV_OPACITY_MAX,
 ) {
     val nav = rememberNavController()
     val rootViewModel: V2RootViewModel = hiltViewModel()
     val unreadCount by rootViewModel.unreadCount.collectAsStateWithLifecycle()
+    val updateState by rootViewModel.updateState.collectAsStateWithLifecycle()
+    val updateDownloadState by rootViewModel.updateDownloadState.collectAsStateWithLifecycle()
+    val updatePromptVisible by rootViewModel.updatePromptVisible.collectAsStateWithLifecycle()
     val backStackEntry by nav.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val context = LocalContext.current
 
     LaunchedEffect(openMonitorId) {
         if (openMonitorId != null) {
@@ -170,7 +189,7 @@ fun V2NavApp(
             // Satu-satunya backdrop source untuk semua permukaan kaca; sibling di belakang konten.
             AppBackground(
                 backgroundId = backgroundId,
-                modifier = Modifier.fillMaxSize().hazeSource(hazeState),
+                modifier = Modifier.fillMaxSize().hazeSource(hazeState, key = HazeBackgroundSourceKey),
                 backgroundUpdatedAt = backgroundUpdatedAt,
             )
             Column(Modifier.fillMaxSize()) {
@@ -180,14 +199,24 @@ fun V2NavApp(
                         startDestination = ROUTE_SPLASH,
                         modifier = Modifier.fillMaxSize(),
                         enterTransition = {
-                            if (reduceEffects) EnterTransition.None
-                            else fadeIn(tween(ENTER_MS - 80, easing = EnterEasing)) +
-                                slideInHorizontally(tween(ENTER_MS, easing = EnterEasing)) { it / 5 }
+                            when {
+                                reduceEffects -> EnterTransition.None
+                                initialState.destination.route == ROUTE_SPLASH &&
+                                    targetState.destination.route == ROUTE_TABS ->
+                                    fadeIn(tween(SPLASH_FADE_MS, easing = EnterEasing))
+                                else -> fadeIn(tween(ENTER_MS - 80, easing = EnterEasing)) +
+                                    slideInHorizontally(tween(ENTER_MS, easing = EnterEasing)) { it / 5 }
+                            }
                         },
                         exitTransition = {
-                            if (reduceEffects) ExitTransition.None
-                            else fadeOut(tween(EXIT_MS, delayMillis = 40, easing = ExitEasing)) +
-                                slideOutHorizontally(tween(ENTER_MS - 40, easing = ExitEasing)) { -it / 10 }
+                            when {
+                                reduceEffects -> ExitTransition.None
+                                initialState.destination.route == ROUTE_SPLASH &&
+                                    targetState.destination.route == ROUTE_TABS ->
+                                    fadeOut(tween(SPLASH_FADE_MS, easing = ExitEasing))
+                                else -> fadeOut(tween(EXIT_MS, delayMillis = 40, easing = ExitEasing)) +
+                                    slideOutHorizontally(tween(ENTER_MS - 40, easing = ExitEasing)) { -it / 10 }
+                            }
                         },
                         popEnterTransition = {
                             if (reduceEffects) EnterTransition.None
@@ -213,6 +242,7 @@ fun V2NavApp(
                                 nav = nav,
                                 unreadCount = unreadCount,
                                 reduceEffects = reduceEffects,
+                                navOpacityPercent = navOpacityPercent,
                             )
                         }
                         composable(ROUTE_NOTIFICATIONS) {
@@ -345,6 +375,23 @@ fun V2NavApp(
                 }
             }
         }
+        val availableInfo = (updateState as? UpdateUiState.Available)?.info
+        if (updatePromptVisible && availableInfo != null &&
+            currentRoute != null && currentRoute != ROUTE_SPLASH
+        ) {
+            UpdateAvailableModal(
+                info = availableInfo,
+                downloadState = updateDownloadState,
+                onDismiss = rootViewModel::dismissUpdatePrompt,
+                onDownload = rootViewModel::downloadUpdate,
+                onCancelDownload = rootViewModel::cancelUpdateDownload,
+                onInstall = {
+                    if (rootViewModel.installUpdate(context) == InstallOutcome.Failed) {
+                        Toast.makeText(context, "Tidak bisa membuka pemasang Android", Toast.LENGTH_SHORT).show()
+                    }
+                },
+            )
+        }
     }
 }
 
@@ -353,164 +400,218 @@ private fun TabsHost(
     nav: NavHostController,
     unreadCount: Int,
     reduceEffects: Boolean,
+    navOpacityPercent: Int,
 ) {
     val c = MaterialTheme.upWatchColors
     val pagerState = rememberPagerState(pageCount = { Tabs.size })
     val scope = rememberCoroutineScope()
+    val windowWidthPx = LocalWindowInfo.current.containerSize.width
+    val hazeState = LocalHazeState.current
+    val edgeBlurActive = scrollEdgeBlurAvailable(
+        effectsEnabled = LocalGlassEffectsEnabled.current,
+        apiLevel = Build.VERSION.SDK_INT,
+        hazeAvailable = hazeState != null,
+    )
+    val bottomEdgeHeight = rememberTabContentBottomPadding() + 24.dp
+    val dockOpacity = navOpacityPercent.coerceIn(
+        SettingsOptions.NAV_OPACITY_MIN,
+        SettingsOptions.NAV_OPACITY_MAX,
+    ) / 100f
 
-    Box(Modifier.fillMaxSize()) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize(),
-            key = { it },
-            beyondViewportPageCount = 1,
-        ) { page ->
-            when (page) {
-                0 -> V2HomeScreen(
-                    unreadCount = unreadCount,
-                    onAdd = { nav.navigate("monitor_add") },
-                    onNotifications = { nav.navigate(ROUTE_NOTIFICATIONS) },
-                    onMonitorClick = { nav.navigate("detail/$it") },
-                    onOpenGlobal = { nav.navigate(ROUTE_GLOBAL) },
-                )
-                1 -> V2GroupsScreen(
-                    unreadCount = unreadCount,
-                    onAddMonitor = { nav.navigate("monitor_add") },
-                    onNotifications = { nav.navigate(ROUTE_NOTIFICATIONS) },
-                    onGroupClick = { nav.navigate("group/$it") },
-                )
-                2 -> V2StatsScreen(
-                    unreadCount = unreadCount,
-                    onAdd = { nav.navigate("monitor_add") },
-                    onNotifications = { nav.navigate(ROUTE_NOTIFICATIONS) },
-                )
-                else -> V2SettingsScreen(
-                    unreadCount = unreadCount,
-                    onAdd = { nav.navigate("monitor_add") },
-                    onNotifications = { nav.navigate(ROUTE_NOTIFICATIONS) },
-                    onTheme = { nav.navigate(ROUTE_THEME) },
-                    onChannels = { nav.navigate(ROUTE_CHANNELS) },
-                    onSecurity = { nav.navigate(ROUTE_SECURITY_INTEGRATION) },
-                )
-            }
-        }
-        GlassSurface(
-            level = GlassLevel.Glass,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = DockEdgePadding)
-                .fillMaxWidth()
-                .height(DockHeight)
-                .shadow(
-                    elevation = 12.dp,
-                    shape = RoundedCornerShape(50),
-                    ambientColor = c.onSurface.copy(alpha = if (c.dark) 0.45f else 0.16f),
-                    spotColor = c.onSurface.copy(alpha = if (c.dark) 0.45f else 0.16f),
-                ),
-            shape = RoundedCornerShape(50),
-        ) {
-            // Geser pada pill menggerakkan pager; tap tetap memilih tab.
-            BoxWithConstraints(
+    Column(Modifier.fillMaxSize()) {
+        RootTopBar(
+            unreadCount = unreadCount,
+            onAdd = { nav.navigate("monitor_add") },
+            onNotifications = { nav.navigate(ROUTE_NOTIFICATIONS) },
+        )
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            HorizontalPager(
+                state = pagerState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(6.dp)
-                    .pointerInput(pagerState, reduceEffects) {
-                        val tracker = VelocityTracker()
-                        fun settle(target: Int) {
-                            val page = target.coerceIn(0, Tabs.size - 1)
-                            scope.launch {
-                                if (reduceEffects) pagerState.scrollToPage(page)
-                                else pagerState.animateScrollToPage(
-                                    page,
-                                    animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow),
+                    .then(
+                        if (edgeBlurActive && hazeState != null) {
+                            Modifier.hazeSource(hazeState, zIndex = 1f, key = HazeContentSourceKey)
+                        } else {
+                            Modifier
+                        },
+                    ),
+                key = { it },
+                beyondViewportPageCount = 1,
+            ) { page ->
+                when (page) {
+                    0 -> V2HomeScreen(
+                        onMonitorClick = { nav.navigate("detail/$it") },
+                        onOpenGlobal = { nav.navigate(ROUTE_GLOBAL) },
+                    )
+                    1 -> V2GroupsScreen(
+                        onGroupClick = { nav.navigate("group/$it") },
+                    )
+                    2 -> V2StatsScreen()
+                    else -> V2SettingsScreen(
+                        onTheme = { nav.navigate(ROUTE_THEME) },
+                        onChannels = { nav.navigate(ROUTE_CHANNELS) },
+                        onSecurity = { nav.navigate(ROUTE_SECURITY_INTEGRATION) },
+                    )
+                }
+            }
+            ScrollEdgeBottomStrip(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(bottomEdgeHeight),
+            )
+            GlassSurface(
+                level = GlassLevel.Glass,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = DockEdgePadding)
+                    .fillMaxWidth()
+                    .height(DockHeight)
+                    .shadow(
+                        elevation = 12.dp,
+                        shape = RoundedCornerShape(50),
+                        ambientColor = c.onSurface.copy(
+                            alpha = (if (c.dark) 0.45f else 0.16f) * dockOpacity,
+                        ),
+                        spotColor = c.onSurface.copy(
+                            alpha = (if (c.dark) 0.45f else 0.16f) * dockOpacity,
+                        ),
+                    ),
+                shape = RoundedCornerShape(50),
+                fillAlphaScale = dockOpacity,
+            ) {
+                // Geser pada pill menggerakkan pager; tap tetap memilih tab.
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(6.dp)
+                        .pointerInput(pagerState, reduceEffects, windowWidthPx) {
+                            val tracker = VelocityTracker()
+                            fun settle(target: Int) {
+                                val page = target.coerceIn(0, Tabs.size - 1)
+                                scope.launch {
+                                    if (reduceEffects) pagerState.scrollToPage(page)
+                                    else pagerState.animateScrollToPage(
+                                        page,
+                                        animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow),
+                                    )
+                                }
+                            }
+                            detectHorizontalDragGestures(
+                                onDragStart = { tracker.resetTracking() },
+                                onHorizontalDrag = { change, dragAmount ->
+                                    tracker.addPosition(change.uptimeMillis, change.position)
+                                    // Dock selebar 4 tab: skala delta ke lebar halaman agar kapsul mengikuti jari 1:1.
+                                    val dragScale = dockDragScale(
+                                        windowWidthPx = windowWidthPx,
+                                        tabWidthPx = size.width.toFloat() / Tabs.size,
+                                        tabCount = Tabs.size,
+                                    )
+                                    pagerState.dispatchRawDelta(dockDragDelta(dragAmount, dragScale))
+                                    change.consume()
+                                },
+                                onDragEnd = {
+                                    settle(
+                                        dockSettleTarget(
+                                            velocityX = tracker.calculateVelocity().x,
+                                            flingThreshold = 450f * density,
+                                            fractionalPage = pagerState.currentPage +
+                                                pagerState.currentPageOffsetFraction,
+                                        ),
+                                    )
+                                },
+                                onDragCancel = {
+                                    settle((pagerState.currentPage + pagerState.currentPageOffsetFraction).roundToInt())
+                                },
+                            )
+                        },
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    val tabWidth = maxWidth / Tabs.size
+                    val selectedPage = pagerState.currentPage
+                    // Bubble pemilih ikut posisi geser pager (fraksional) supaya terasa cair.
+                    // Warna isi dicampur ke permukaan solid agar kontras teks tidak bergantung foto latar.
+                    val selectedPill = c.primary.copy(alpha = 0.26f).compositeOver(c.surfaceContainerHigh)
+                    Box(
+                        modifier = Modifier
+                            .graphicsLayer {
+                                val position = pagerState.currentPage + pagerState.currentPageOffsetFraction
+                                translationX = tabWidth.toPx() * position
+                            }
+                            .width(tabWidth)
+                            .fillMaxHeight()
+                            .padding(2.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(selectedPill)
+                            .border(1.dp, c.primary.copy(alpha = 0.55f), RoundedCornerShape(50)),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Tabs.forEachIndexed { index, tab ->
+                            val selected = selectedPage == index
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable(role = Role.Tab) {
+                                        scope.launch {
+                                            if (reduceEffects) {
+                                                pagerState.scrollToPage(index)
+                                            } else {
+                                                pagerState.animateScrollToPage(
+                                                    index,
+                                                    animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow),
+                                                )
+                                            }
+                                        }
+                                    },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(
+                                    imageVector = tab.icon,
+                                    contentDescription = tab.label,
+                                    tint = c.onSurface,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    tab.label,
+                                    style = if (selected) {
+                                        AppText.labelSm.copy(fontWeight = FontWeight.SemiBold)
+                                    } else {
+                                        AppText.labelSm
+                                    },
+                                    color = c.onSurface,
                                 )
                             }
-                        }
-                        detectHorizontalDragGestures(
-                            onDragStart = { tracker.resetTracking() },
-                            onHorizontalDrag = { change, dragAmount ->
-                                tracker.addPosition(change.uptimeMillis, change.position)
-                                pagerState.dispatchRawDelta(-dragAmount)
-                                change.consume()
-                            },
-                            onDragEnd = {
-                                val velocity = tracker.calculateVelocity().x
-                                val flingThreshold = 450f * density
-                                val fractional = pagerState.currentPage + pagerState.currentPageOffsetFraction
-                                val target = when {
-                                    velocity < -flingThreshold -> floor(fractional).toInt() + 1
-                                    velocity > flingThreshold -> ceil(fractional).toInt() - 1
-                                    else -> fractional.roundToInt()
-                                }
-                                settle(target)
-                            },
-                            onDragCancel = {
-                                settle((pagerState.currentPage + pagerState.currentPageOffsetFraction).roundToInt())
-                            },
-                        )
-                    },
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                val tabWidth = maxWidth / Tabs.size
-                val selectedPage = pagerState.currentPage
-                // Bubble pemilih ikut posisi geser pager (fraksional) supaya terasa cair.
-                Box(
-                    modifier = Modifier
-                        .graphicsLayer {
-                            val position = pagerState.currentPage + pagerState.currentPageOffsetFraction
-                            translationX = tabWidth.toPx() * position
-                        }
-                        .width(tabWidth)
-                        .fillMaxHeight()
-                        .padding(2.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(c.primary.copy(alpha = if (c.dark) 0.24f else 0.13f))
-                        .border(1.dp, c.primary.copy(alpha = 0.32f), RoundedCornerShape(50)),
-                )
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Tabs.forEachIndexed { index, tab ->
-                        val selected = selectedPage == index
-                        val tint by animateColorAsState(
-                            targetValue = if (selected) c.primary else c.onSurfaceMuted,
-                            animationSpec = tween(if (reduceEffects) 0 else 220),
-                            label = "tabTint",
-                        )
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clip(RoundedCornerShape(50))
-                                .clickable(role = Role.Tab) {
-                                    scope.launch {
-                                        if (reduceEffects) {
-                                            pagerState.scrollToPage(index)
-                                        } else {
-                                            pagerState.animateScrollToPage(
-                                                index,
-                                                animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow),
-                                            )
-                                        }
-                                    }
-                                },
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Icon(
-                                imageVector = tab.icon,
-                                contentDescription = tab.label,
-                                tint = tint,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Text(tab.label, style = AppText.labelSm, color = tint)
                         }
                     }
                 }
             }
         }
     }
+}
+
+/** Delta pager untuk geser dock: jari ke kanan menggeser kapsul ke kanan (indeks halaman naik). */
+internal fun dockDragDelta(dragAmount: Float, dragScale: Float): Float = dragAmount * dragScale
+
+/** Skala delta dock ke lebar halaman penuh agar kapsul mengikuti jari 1:1. */
+internal fun dockDragScale(windowWidthPx: Int, tabWidthPx: Float, tabCount: Int): Float =
+    if (windowWidthPx > 0 && tabWidthPx > 0f) windowWidthPx / tabWidthPx else tabCount.toFloat()
+
+/** Halaman tujuan setelah jari dilepas: fling mengikuti arah jari, selain itu snap ke halaman terdekat. */
+internal fun dockSettleTarget(
+    velocityX: Float,
+    flingThreshold: Float,
+    fractionalPage: Float,
+): Int = when {
+    velocityX > flingThreshold -> floor(fractionalPage).toInt() + 1
+    velocityX < -flingThreshold -> ceil(fractionalPage).toInt() - 1
+    else -> fractionalPage.roundToInt()
 }

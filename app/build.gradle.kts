@@ -22,8 +22,8 @@ android {
         targetSdk {
             version = release(37)
         }
-        versionCode = 140
-        versionName = "1.4.0"
+        versionCode = 150
+        versionName = "1.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // PRD §14.5: repo GitHub untuk cek rilis terbaru. Kosong = fitur disembunyikan.
         buildConfigField("String", "UPDATE_REPO", "\"Skyvee-Tech/Upwatch-Monitoring\"")

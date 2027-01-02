@@ -88,4 +88,33 @@ class GlassSurfaceTest {
             ),
         )
     }
+
+    @Test
+    fun opasitas_terkendali_memiliki_batas_bawah_agar_teks_tetap_terbaca() {
+        assertEquals(0.58f, controlledGlassFillAlpha(dark = false, amoled = false, fillAlphaScale = 0f), 0.001f)
+        assertEquals(0.68f, controlledGlassFillAlpha(dark = true, amoled = false, fillAlphaScale = 0f), 0.001f)
+        assertEquals(0.92f, controlledGlassFillAlpha(dark = false, amoled = false, fillAlphaScale = 1f), 0.001f)
+        assertEquals(0.90f, controlledGlassFillAlpha(dark = true, amoled = false, fillAlphaScale = 1f), 0.001f)
+        assertEquals(0.92f, controlledGlassFillAlpha(dark = true, amoled = true, fillAlphaScale = 1f), 0.001f)
+    }
+
+    @Test
+    fun opasitas_terkendali_naik_monoton_dan_di_clamp() {
+        val lightLow = controlledGlassFillAlpha(dark = false, amoled = false, fillAlphaScale = 0.3f)
+        val lightHigh = controlledGlassFillAlpha(dark = false, amoled = false, fillAlphaScale = 1f)
+        val darkLow = controlledGlassFillAlpha(dark = true, amoled = false, fillAlphaScale = 0.3f)
+        val darkHigh = controlledGlassFillAlpha(dark = true, amoled = false, fillAlphaScale = 1f)
+        assert(lightLow in 0.58f..lightHigh && lightHigh <= 0.92f)
+        assert(darkLow in 0.68f..darkHigh && darkHigh <= 0.92f)
+        assertEquals(
+            controlledGlassFillAlpha(dark = false, amoled = false, fillAlphaScale = 0f),
+            controlledGlassFillAlpha(dark = false, amoled = false, fillAlphaScale = -1f),
+            0.001f,
+        )
+        assertEquals(
+            controlledGlassFillAlpha(dark = false, amoled = false, fillAlphaScale = 1f),
+            controlledGlassFillAlpha(dark = false, amoled = false, fillAlphaScale = 2f),
+            0.001f,
+        )
+    }
 }

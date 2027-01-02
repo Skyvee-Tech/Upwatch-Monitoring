@@ -116,6 +116,21 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun `nav opacity persists and clamps to range`() = runTest {
+        val dataStore = InMemoryPreferencesDataStore()
+        val store = PreferencesSettingsStore(dataStore)
+
+        store.setNavOpacity(40)
+        assertEquals(40, PreferencesSettingsStore(dataStore).settings.first().navOpacityPercent)
+
+        store.setNavOpacity(5)
+        assertEquals(30, PreferencesSettingsStore(dataStore).settings.first().navOpacityPercent)
+
+        store.setNavOpacity(150)
+        assertEquals(100, PreferencesSettingsStore(dataStore).settings.first().navOpacityPercent)
+    }
+
+    @Test
     fun `security config persists and round trips`() = runTest {
         val dataStore = InMemoryPreferencesDataStore()
         val store = PreferencesSettingsStore(dataStore)

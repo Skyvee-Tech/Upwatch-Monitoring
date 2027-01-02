@@ -72,7 +72,6 @@ import com.upwatch.app.ui.v2.kit.LoadingCrossfade
 import com.upwatch.app.ui.v2.kit.NotificationsSkeleton
 import com.upwatch.app.ui.v2.kit.IconTile
 import com.upwatch.app.ui.v2.kit.PrimaryButton
-import com.upwatch.app.ui.v2.kit.RootTopBar
 import com.upwatch.app.ui.v2.kit.ScreenTitle
 import com.upwatch.app.ui.v2.kit.V2Card
 import com.upwatch.app.ui.v2.kit.alertColor
@@ -88,10 +87,10 @@ import kotlinx.coroutines.delay
 fun V2SplashScreen(onFinished: () -> Unit) {
     val c = MaterialTheme.upWatchColors
     LaunchedEffect(Unit) {
-        delay(700)
+        delay(2000)
         onFinished()
     }
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().background(c.background)) {
         Column(
             modifier = Modifier.align(Alignment.Center),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -148,9 +147,6 @@ private fun PulseMark(modifier: Modifier = Modifier) {
 /** Tab Home: ringkasan kesehatan, cek link website, filter, daftar monitor, dan banner cek massal. */
 @Composable
 fun V2HomeScreen(
-    unreadCount: Int,
-    onAdd: () -> Unit,
-    onNotifications: () -> Unit,
     onMonitorClick: (Long) -> Unit,
     onOpenGlobal: () -> Unit,
     viewModel: V2HomeViewModel = hiltViewModel(),
@@ -158,9 +154,6 @@ fun V2HomeScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     HomeContent(
         state = state,
-        unreadCount = unreadCount,
-        onAdd = onAdd,
-        onNotifications = onNotifications,
         onMonitorClick = onMonitorClick,
         onOpenGlobal = onOpenGlobal,
         onFilter = viewModel::setFilter,
@@ -171,9 +164,6 @@ fun V2HomeScreen(
 @Composable
 internal fun HomeContent(
     state: V2HomeUiState,
-    unreadCount: Int,
-    onAdd: () -> Unit,
-    onNotifications: () -> Unit,
     onMonitorClick: (Long) -> Unit,
     onOpenGlobal: () -> Unit,
     onFilter: (HomeFilter) -> Unit,
@@ -182,7 +172,6 @@ internal fun HomeContent(
     val c = MaterialTheme.upWatchColors
     val bottomPadding = rememberTabContentBottomPadding()
     Column(modifier = Modifier.fillMaxSize()) {
-        RootTopBar(unreadCount = unreadCount, onAdd = onAdd, onNotifications = onNotifications)
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -740,9 +729,6 @@ private fun HomePreview() {
     UpWatchTheme {
         HomeContent(
             state = V2HomeUiState(isLoading = false, updatedAt = System.currentTimeMillis()),
-            unreadCount = 1,
-            onAdd = {},
-            onNotifications = {},
             onMonitorClick = {},
             onOpenGlobal = {},
             onFilter = {},

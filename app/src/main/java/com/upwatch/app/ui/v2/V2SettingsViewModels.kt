@@ -10,9 +10,6 @@ import com.upwatch.app.data.export.ExportOptions
 import com.upwatch.app.data.local.AppBackgroundStore
 import com.upwatch.app.data.prefs.SecretStore
 import com.upwatch.app.data.prefs.SettingsStore
-import com.upwatch.app.data.remote.UpdateCheckResult
-import com.upwatch.app.data.remote.UpdateChecker
-import com.upwatch.app.data.remote.UpdateInfo
 import com.upwatch.app.data.repository.AlertDispatcher
 import com.upwatch.app.data.repository.DemoDataController
 import com.upwatch.app.data.repository.MonitorRepository
@@ -45,15 +42,6 @@ import kotlinx.coroutines.launch
 // Pengaturan
 // ---------------------------------------------------------------------------
 
-sealed interface UpdateUiState {
-    data object Idle : UpdateUiState
-    data object Checking : UpdateUiState
-    data object UpToDate : UpdateUiState
-    data class Available(val info: UpdateInfo) : UpdateUiState
-    data class Failed(val message: String) : UpdateUiState
-    data object NotConfigured : UpdateUiState
-}
-
 data class ExportUiState(
     val json: Boolean = true,
     val coverage: ExportCoverage? = null,
@@ -78,11 +66,11 @@ class V2SettingsViewModel @Inject constructor(
     private val settingsStore: SettingsStore,
     private val repository: MonitorRepository,
     private val demoData: DemoDataController,
-    private val updateChecker: UpdateChecker,
+    private val updateManager: UpdateManager,
     private val exportManager: DataExportManager,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(V2SettingsUiState())
+    private val _uiState = MutableStateFlow(V2SettingsUiState(updateState = updateManager.state.value))
     val uiState: StateFlow<V2SettingsUiState> = _uiState.asStateFlow()
     private var exportJob: Job? = null
 
@@ -98,7 +86,11 @@ class V2SettingsViewModel @Inject constructor(
                 _uiState.value = _uiState.value.copy(message = "Gagal membaca pengaturan")
             }
         }
-        checkUpdate(manual = false)
+        viewModelScope.launch {
+            updateManager.state.collect { update ->
+                _uiState.value = _uiState.value.copy(updateState = update)
+            }
+        }
     }
 
     // --- Setting umum ---
@@ -200,25 +192,12 @@ class V2SettingsViewModel @Inject constructor(
 
     // --- Pembaruan aplikasi ---
 
-    fun checkUpdate(manual: Boolean = true) {
-        if (_uiState.value.updateState == UpdateUiState.Checking) return
-        _uiState.value = _uiState.value.copy(updateState = UpdateUiState.Checking)
-        viewModelScope.launch {
-            val result = try {
-                updateChecker.check(manual)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                UpdateCheckResult.Failed("Tidak bisa memeriksa pembaruan")
-            }
-            val next = when (result) {
-                UpdateCheckResult.NotConfigured -> UpdateUiState.NotConfigured
-                UpdateCheckResult.UpToDate -> UpdateUiState.UpToDate
-                is UpdateCheckResult.Available -> UpdateUiState.Available(result.info)
-                is UpdateCheckResult.Failed -> UpdateUiState.Failed(result.message)
-            }
-            _uiState.value = _uiState.value.copy(updateState = next)
-        }
+    fun checkUpdate() {
+        updateManager.check()
+    }
+
+    fun showUpdatePrompt() {
+        updateManager.showPrompt()
     }
 
     // --- Ekspor data ---
@@ -372,6 +351,7 @@ class V2ThemeViewModel @Inject constructor(
     fun setColorBlindSafe(enabled: Boolean) = writeSetting { settingsStore.setColorBlindSafe(enabled) }
     fun setBackgroundId(id: String) = writeSetting { settingsStore.setBackgroundId(id) }
     fun setReduceEffects(enabled: Boolean) = writeSetting { settingsStore.setReduceEffects(enabled) }
+    fun setNavOpacity(percent: Int) = writeSetting { settingsStore.setNavOpacity(percent) }
 
     /** Simpan foto galeri sebagai latar kustom (menimpa foto lama) lalu aktifkan. */
     fun pickBackgroundPhoto(uri: Uri) {

@@ -42,7 +42,6 @@ import com.upwatch.app.ui.v2.kit.DonutChart
 import com.upwatch.app.ui.v2.kit.HeatmapChart
 import com.upwatch.app.ui.v2.kit.Ic
 import com.upwatch.app.ui.v2.kit.LoadingCrossfade
-import com.upwatch.app.ui.v2.kit.RootTopBar
 import com.upwatch.app.ui.v2.kit.ScreenTitle
 import com.upwatch.app.ui.v2.kit.StatsSkeleton
 import com.upwatch.app.ui.v2.kit.V2Card
@@ -75,16 +74,12 @@ private fun formatDowntime(ms: Long): String {
 /** Tab Statistik: ringkasan, distribusi status, uptime per monitor, heatmap kegagalan, dan ranking. */
 @Composable
 fun V2StatsScreen(
-    unreadCount: Int,
-    onAdd: () -> Unit,
-    onNotifications: () -> Unit,
     viewModel: V2StatsViewModel = hiltViewModel(),
 ) {
     val c = MaterialTheme.upWatchColors
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val bottomPadding = rememberTabContentBottomPadding()
     Column(modifier = Modifier.fillMaxSize()) {
-        RootTopBar(unreadCount = unreadCount, onAdd = onAdd, onNotifications = onNotifications)
         Column(
             modifier = Modifier
                 .weight(1f)

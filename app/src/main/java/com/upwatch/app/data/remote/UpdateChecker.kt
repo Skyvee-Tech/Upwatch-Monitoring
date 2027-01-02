@@ -23,6 +23,7 @@ data class UpdateInfo(
     val releaseNotes: List<String>,
     val downloadUrl: String,
     val sizeBytes: Long?,
+    val apkUrl: String? = null,
 )
 
 sealed interface UpdateCheckResult {
@@ -92,8 +93,8 @@ class UpdateChecker @Inject constructor(
         val apkAsset = json["assets"].asJsonArray().orEmpty()
             .mapNotNull { it.asJsonObject() }
             .firstOrNull { it.jsonString("name")?.endsWith(".apk", ignoreCase = true) == true }
-        val downloadUrl = apkAsset?.jsonString("browser_download_url")?.takeIf { it.isNotBlank() }
-            ?: htmlUrl
+        val apkUrl = apkAsset?.jsonString("browser_download_url")?.takeIf { it.isNotBlank() }
+        val downloadUrl = apkUrl ?: htmlUrl
         val notes = (json.jsonString("body") ?: "")
             .lineSequence()
             .map { it.trim().trimStart('-', '*', '•', '#').trim() }
@@ -106,6 +107,7 @@ class UpdateChecker @Inject constructor(
                 releaseNotes = notes,
                 downloadUrl = downloadUrl,
                 sizeBytes = apkAsset?.jsonLong("size"),
+                apkUrl = apkUrl,
             ),
         )
     }

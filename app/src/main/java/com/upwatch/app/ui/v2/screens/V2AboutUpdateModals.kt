@@ -45,9 +45,11 @@ import com.upwatch.app.ui.v2.kit.PrimaryButton
 import com.upwatch.app.ui.v2.kit.SecondaryButton
 import com.upwatch.app.ui.v2.kit.V2Divider
 import com.upwatch.app.ui.v2.kit.V2Modal
+import com.upwatch.app.ui.v2.UpdateDownloadState
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private val IndonesianLocale: Locale = Locale.forLanguageTag("id-ID")
 
@@ -326,11 +328,22 @@ private fun formatLastUpdateLabel(context: Context): String = runCatching {
 @Composable
 internal fun UpdateAvailableModal(
     info: UpdateInfo,
+    downloadState: UpdateDownloadState,
     onDismiss: () -> Unit,
-    onOpenRelease: () -> Unit,
+    onDownload: () -> Unit,
+    onCancelDownload: () -> Unit,
+    onInstall: () -> Unit,
 ) {
-    V2Modal(onDismissRequest = onDismiss) {
-        UpdateAvailableCard(info = info, onDismiss = onDismiss, onOpenRelease = onOpenRelease)
+    val downloading = downloadState is UpdateDownloadState.Downloading
+    V2Modal(onDismissRequest = { if (!downloading) onDismiss() }) {
+        UpdateAvailableCard(
+            info = info,
+            downloadState = downloadState,
+            onDismiss = onDismiss,
+            onDownload = onDownload,
+            onCancelDownload = onCancelDownload,
+            onInstall = onInstall,
+        )
     }
 }
 
@@ -338,14 +351,18 @@ internal fun UpdateAvailableModal(
 @Composable
 internal fun UpdateAvailableCard(
     info: UpdateInfo,
+    downloadState: UpdateDownloadState,
     onDismiss: () -> Unit,
-    onOpenRelease: () -> Unit,
+    onDownload: () -> Unit,
+    onCancelDownload: () -> Unit,
+    onInstall: () -> Unit,
 ) {
     val c = MaterialTheme.upWatchColors
     val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.88f).dp
     val version = info.version.removePrefix("v").removePrefix("V")
     val sizeLabel = formatUpdateSize(info.sizeBytes)
     val meta = listOfNotNull("v$version", sizeLabel).joinToString(" \u00b7 ")
+    val downloading = downloadState is UpdateDownloadState.Downloading
 
     Column(Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState())) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -359,20 +376,22 @@ internal fun UpdateAvailableCard(
                 }
                 Text(meta, style = AppText.monoSm, color = c.onSurfaceMuted)
             }
-            IconBoxButton(
-                Ic.Close,
-                "Tutup",
-                onDismiss,
-                containerColor = c.surfaceContainerHigh,
-                borderColor = c.outline,
-                tint = c.onSurfaceMuted,
-                size = 36.dp,
-            )
+            if (!downloading) {
+                IconBoxButton(
+                    Ic.Close,
+                    "Tutup",
+                    onDismiss,
+                    containerColor = c.surfaceContainerHigh,
+                    borderColor = c.outline,
+                    tint = c.onSurfaceMuted,
+                    size = 36.dp,
+                )
+            }
         }
         Spacer(Modifier.height(12.dp))
         Text(
             if (info.releaseNotes.isEmpty()) {
-                "Versi $version sudah tersedia di halaman rilis UpWatch."
+                "Versi $version sudah siap diunduh dan dipasang langsung dari aplikasi."
             } else {
                 "Versi terbaru UpWatch sudah siap diunduh. Ringkasan perubahan dari halaman rilis ada di bawah."
             },
@@ -396,7 +415,7 @@ internal fun UpdateAvailableCard(
             if (info.releaseNotes.isEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Catatan rilis tidak tersedia. Buka halaman rilis untuk detail lengkap.",
+                    "Catatan rilis tidak tersedia.",
                     style = AppText.bodyMd,
                     color = c.onSurfaceMuted,
                 )
@@ -428,21 +447,101 @@ internal fun UpdateAvailableCard(
             }
         }
         Spacer(Modifier.height(12.dp))
-        Text(
-            "Tombol Unduh membuka halaman rilis di browser. UpWatch tidak memasang pembaruan otomatis.",
-            style = AppText.labelSm,
-            color = c.onSurfaceMuted,
-        )
-        Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SecondaryButton("Nanti Saja", onClick = onDismiss, modifier = Modifier.weight(1f))
-            PrimaryButton(
-                "Unduh",
-                onClick = onOpenRelease,
-                icon = Ic.Download,
-                modifier = Modifier.weight(1f),
+        when (downloadState) {
+            is UpdateDownloadState.Downloading -> UpdateDownloadProgress(downloadState)
+            is UpdateDownloadState.Done -> Text(
+                "Unduhan selesai. Tekan Instal Sekarang; jika diminta, izinkan pemasangan dari sumber ini lalu kembali ke UpWatch.",
+                style = AppText.labelSm,
+                color = c.onSurfaceMuted,
+            )
+            is UpdateDownloadState.Failed -> Text(
+                "${downloadState.message}. Periksa koneksi lalu coba lagi.",
+                style = AppText.labelSm,
+                color = c.statusDown,
+            )
+            UpdateDownloadState.Idle -> Text(
+                "Pembaruan diunduh di dalam aplikasi lalu dipasang lewat pemasang Android.",
+                style = AppText.labelSm,
+                color = c.onSurfaceMuted,
             )
         }
+        Spacer(Modifier.height(14.dp))
+        when (downloadState) {
+            is UpdateDownloadState.Downloading -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton("Batalkan", onClick = onCancelDownload, modifier = Modifier.weight(1f))
+                PrimaryButton(
+                    "Mengunduh",
+                    onClick = {},
+                    enabled = false,
+                    icon = Ic.Download,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            is UpdateDownloadState.Done -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton("Tutup", onClick = onDismiss, modifier = Modifier.weight(1f))
+                PrimaryButton(
+                    "Instal Sekarang",
+                    onClick = onInstall,
+                    icon = Ic.SystemUpdate,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            is UpdateDownloadState.Failed -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton("Nanti Saja", onClick = onDismiss, modifier = Modifier.weight(1f))
+                PrimaryButton(
+                    "Coba Lagi",
+                    onClick = onDownload,
+                    icon = Ic.Refresh,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            UpdateDownloadState.Idle -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton("Nanti Saja", onClick = onDismiss, modifier = Modifier.weight(1f))
+                PrimaryButton(
+                    "Unduh",
+                    onClick = onDownload,
+                    icon = Ic.Download,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateDownloadProgress(state: UpdateDownloadState.Downloading) {
+    val c = MaterialTheme.upWatchColors
+    val fraction = state.fraction
+    val percent = ((fraction ?: 0f) * 100f).roundToInt()
+    val downloaded = formatUpdateSize(state.downloadedBytes) ?: "0 KB"
+    val total = formatUpdateSize(state.totalBytes) ?: "\u2014"
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Mengunduh pembaruan...", style = AppText.labelMd, color = c.onSurface)
+            Text("$percent%", style = AppText.monoSm, color = c.onSurface)
+        }
+        Spacer(Modifier.height(8.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(50))
+                .background(c.outline.copy(alpha = 0.3f)),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth((fraction ?: 0f).coerceIn(0f, 1f))
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(c.primary),
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Text("$downloaded / $total", style = AppText.monoSm, color = c.onSurfaceMuted)
     }
 }
 
@@ -509,9 +608,16 @@ private fun UpdateModalPreview() {
                     ),
                     downloadUrl = "https://example.com/releases/v1.3.0",
                     sizeBytes = 14_200_000L,
+                    apkUrl = "https://example.com/app-release.apk",
+                ),
+                downloadState = UpdateDownloadState.Downloading(
+                    downloadedBytes = 5_680_000L,
+                    totalBytes = 14_200_000L,
                 ),
                 onDismiss = {},
-                onOpenRelease = {},
+                onDownload = {},
+                onCancelDownload = {},
+                onInstall = {},
             )
         }
     }
